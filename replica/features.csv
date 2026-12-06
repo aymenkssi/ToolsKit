@@ -1,39 +1,39 @@
 feature,area,priority,original,clone,notes
-App shell: sidebar nav with categories and counts,shell,must,yes,no,S01
-Responsive layout with mobile menu drawer,shell,must,yes,no,S01 mobile
-Light and dark theme toggle persisted locally,shell,must,yes,no,S01 S10
-Tool registry drives nav hubs search and pages,framework,must,yes,no,one source of truth (Tool entity)
-Tool page template with breadcrumb title subtitle and workbench,framework,must,yes,no,S06
-File tool archetype: drop zone choose file and sample,framework,must,yes,no,S06a
-Multi-file queue with reorder and remove,framework,must,yes,no,S06a F05
-Text tool archetype: input and output panes with live result,framework,must,yes,no,S06b F07
-Copy output and download result,framework,must,yes,no,S06a S06b
-All processing local in the browser with zero uploads,framework,must,yes,no,core promise; verify with a network test
-Heavy work in Web Workers with progress,framework,must,yes,no,large files must not freeze UI
-Error states for invalid or corrupt input,framework,must,partial,no,only JSON status bar seen
-Home universal drop zone routes file to matching tools,home,must,yes,no,F01; routing rules are a guess
-Paste from clipboard routes text to matching tool,home,must,yes,no,F02
-Launchpad grid of featured tools,home,must,yes,no,S02
-Category cards on home,home,must,yes,no,S02
-Search palette with Cmd/Ctrl+K,search,must,yes,no,S03 F03
-All tools directory page,catalog,must,yes,no,S04
-Category hub page,catalog,must,yes,no,S05
-Favorites via Save star stored locally,personal,must,yes,no,S09 F09
-Recent tools list stored locally,personal,must,yes,no,S08 F10
-Empty states for favorites and recent,personal,must,yes,no,S09 seen
-Starter tool: Merge PDF,tools-pdf,must,yes,no,F05
-Starter tool: Image Compressor with live preview,tools-images,must,yes,no,F06
-Starter tool: JSON Formatter and validator,tools-data,must,yes,no,F07
-Continue in handoff to the next tool,framework,should,yes,no,F08
-Related tools grid on each tool page,framework,should,yes,no,S07
-Settings page: theme analytics opt-out clear local data,settings,should,yes,no,S10
-Confirm before clearing local data,settings,should,unknown,no,not seen; add it
+App shell: sidebar nav with categories and counts,shell,must,yes,yes,S01; sidebar lists only categories that have tools
+Responsive layout with mobile menu drawer,shell,must,yes,yes,drawer under 1024px; no sideways scroll at 390px
+Light and dark theme toggle persisted locally,shell,must,yes,yes,set before paint; follows the system until the user picks one
+Tool registry drives nav hubs search and pages,framework,must,yes,yes,src/lib/registry.ts with link checks in unit tests
+Tool page template with breadcrumb title subtitle and workbench,framework,must,yes,yes,S06
+File tool archetype: drop zone choose file and sample,framework,must,yes,yes,"drag-over, wrong type and disabled states"
+Multi-file queue with reorder and remove,framework,must,yes,yes,"up and down buttons, which also work by keyboard; no drag handle yet"
+Text tool archetype: input and output panes with live result,framework,must,yes,yes,JSON Formatter
+Copy output and download result,framework,must,yes,yes,S06a S06b
+All processing local in the browser with zero uploads,framework,must,yes,yes,CSP connect-src self; browser run showed 0 external requests
+Heavy work in Web Workers with progress,framework,must,yes,yes,PDF and image workers; Stop cancels
+Error states for invalid or corrupt input,framework,must,partial,yes,"corrupt or encrypted PDF, image decode error, JSON error with line and column, size limits"
+Home universal drop zone routes file to matching tools,home,must,yes,yes,checks the file's first bytes; several matches show a picker
+Paste from clipboard routes text to matching tool,home,must,yes,yes,falls back to a paste box if clipboard access is blocked
+Launchpad grid of featured tools,home,must,yes,yes,"""Quick start"" list"
+Category cards on home,home,must,yes,yes,S02
+Search palette with Cmd/Ctrl+K,search,must,yes,yes,also opens with /; recent tools show when the query is empty
+All tools directory page,catalog,must,yes,yes,with a filter box
+Category hub page,catalog,must,yes,yes,S05
+Favorites via Save star stored locally,personal,must,yes,yes,"called ""Saved"""
+Recent tools list stored locally,personal,must,yes,yes,capped at 30; can be cleared
+Empty states for favorites and recent,personal,must,yes,yes,skeleton while loading
+Starter tool: Merge PDF,tools-pdf,must,yes,yes,pdf-lib in a worker; 500 MB total limit
+Starter tool: Image Compressor with live preview,tools-images,must,yes,yes,Canvas encoder; jSquash/AVIF not added
+Starter tool: JSON Formatter and validator,tools-data,must,yes,yes,own error locator for line and column
+Continue in handoff to the next tool,framework,should,yes,partial,chip row is built; no tool has a next step yet and the IndexedDB handoff is not built
+Related tools grid on each tool page,framework,should,yes,yes,S07
+Settings page: theme analytics opt-out clear local data,settings,should,yes,yes,analytics row says nothing is collected
+Confirm before clearing local data,settings,should,unknown,yes,focus starts on Cancel
 Offline support with service worker after first visit,pwa,should,yes,no,F12
 Installable PWA manifest,pwa,should,yes,no,S14
-Tool page explainer: how it works specs FAQ,content,should,yes,no,S07; write original copy
-Fuzzy search with synonyms,search,should,unknown,no,"e.g. ""shrink pdf"""
-Contact and tool request form,support,should,yes,no,S11; needs a tiny server function
-404 page,shell,should,unknown,no,S15
+Tool page explainer: how it works specs FAQ,content,should,yes,yes,original copy for the 3 tools
+Fuzzy search with synonyms,search,should,unknown,yes,MiniSearch
+Contact and tool request form,support,should,yes,partial,"form and /api/contact are built; sending needs RESEND_API_KEY, CONTACT_TO and CONTACT_FROM"
+404 page,shell,should,unknown,yes,"real 404 status, including unknown tool slugs"
 Starter tool: Compress PDF,tools-pdf,should,yes,no,
 Starter tool: Split PDF,tools-pdf,should,yes,no,
 Starter tool: Image Converter PNG JPEG WebP AVIF,tools-images,should,yes,no,
@@ -57,7 +57,7 @@ HTTP Client,tools-developer,could,yes,no,CORS limits in browser
 AI Token Counter,tools-developer,could,yes,no,needs tokenizer files
 Markdown Editor,tools-text,could,yes,no,
 Social image maker,tools-social,could,yes,no,
-Privacy Center page,content,could,yes,no,write your own based on your real behaviour
+Privacy Center page,content,could,yes,partial,draft /privacy page; needs review
 llms.txt machine-readable index,content,could,yes,no,generate from the registry
 Full 563-tool catalogue,catalog,could,yes,skip,their catalogue and copy; grow your own by demand
 Guides alternatives and compare articles,content,could,yes,skip,their SEO content
