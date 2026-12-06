@@ -17,8 +17,10 @@ test.describe("F04 browse to a tool", () => {
     await page.goto("/all-tools/");
     await expectAccessible(page);
     const filter = page.getByLabel("Filter tools");
-    await filter.fill("shrink");
-    await expect(page.getByRole("list", { name: "Matching tools" }).getByRole("listitem")).toHaveCount(1);
+    await filter.fill("exif");
+    const matches = page.getByRole("list", { name: "Matching tools" }).getByRole("listitem");
+    await expect(matches.first()).toContainText("Remove Metadata");
+    await expect(matches.filter({ hasText: "Merge PDF" })).toHaveCount(0);
     await filter.fill("qwertyzz");
     await expect(page.getByText(/Nothing matches/)).toBeVisible();
   });

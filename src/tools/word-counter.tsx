@@ -1,0 +1,69 @@
+"use client";
+
+import { useDeferredValue, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Field, Textarea } from "@/components/ui/forms";
+import { useIncoming } from "@/lib/incoming";
+import { textStats } from "@/lib/text-tools";
+
+function minutes(m: number) {
+  if (m === 0) return "0 min";
+  if (m < 1) return `${Math.max(1, Math.round(m * 60))} sec`;
+  return `${Math.round(m)} min`;
+}
+
+export default function WordCounter() {
+  const [text, setText] = useState("");
+  const deferred = useDeferredValue(text);
+  const s = useMemo(() => textStats(deferred), [deferred]);
+  const n = (v: number) => v.toLocaleString("en-GB");
+
+  useIncoming("word-counter", ({ text: t, files }) => {
+    if (t) setText(t);
+    else if (files[0]) void files[0].text().then(setText);
+  });
+
+  const stats: [string, string][] = [
+    ["Words", n(s.words)],
+    ["Characters", n(s.characters)],
+    ["Without spaces", n(s.noSpaces)],
+    ["Sentences", n(s.sentences)],
+    ["Paragraphs", n(s.paragraphs)],
+    ["Lines", n(s.lines)],
+    ["Reading time", minutes(s.readingMinutes)],
+    ["Speaking time", minutes(s.speakingMinutes)],
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <dl aria-live="polite" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {stats.map(([k, v]) => (
+          <div key={k} className="rounded-md border border-border bg-surface px-3 py-2">
+            <dt className="text-xs text-muted">{k}</dt>
+            <dd className="text-xl font-semibold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <Field label="Your text">
+        {({ id }) => <Textarea id={id} rows={14} value={text} placeholder="Type or paste text. Counts update as you go." onChange={(e) => setText(e.target.value)} />}
+      </Field>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">Most used words</p>
+          {s.top.length ? (
+            <ol className="mt-2 flex flex-wrap gap-2">
+              {s.top.map(([w, c]) => (
+                <li key={w} className="rounded-pill bg-surface-2 px-2.5 py-0.5 text-sm">
+                  {w} <span className="text-muted tabular-nums">×{c}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-1 text-sm text-muted">Shows up once there is some text. Short words like “the” are left out.</p>
+          )}
+        </div>
+        <Button variant="ghost" disabled={!text} onClick={() => setText("")}>Clear</Button>
+      </div>
+    </div>
+  );
+}

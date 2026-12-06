@@ -67,7 +67,7 @@ export function HomeDrop() {
       <DropZone
         title="Drop a file, or paste some text"
         accept={ACCEPT}
-        acceptLabel="PDF · JPEG · PNG · WebP · JSON"
+        acceptLabel="PDF · images · JSON · CSV"
         multiple
         onFiles={onFiles}
         extra={

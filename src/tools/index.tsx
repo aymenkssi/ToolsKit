@@ -20,6 +20,17 @@ const WORKBENCHES: Record<string, ComponentType> = {
   "merge-pdf": dynamic(() => import("./merge-pdf"), { ssr: false, loading: Loading }),
   "image-compressor": dynamic(() => import("./image-compressor"), { ssr: false, loading: Loading }),
   "json-formatter": dynamic(() => import("./json-formatter"), { ssr: false, loading: Loading }),
+  "compress-pdf": dynamic(() => import("./compress-pdf"), { ssr: false, loading: Loading }),
+  "split-pdf": dynamic(() => import("./split-pdf"), { ssr: false, loading: Loading }),
+  "image-converter": dynamic(() => import("./image-converter"), { ssr: false, loading: Loading }),
+  "image-resizer": dynamic(() => import("./image-resizer"), { ssr: false, loading: Loading }),
+  "remove-metadata": dynamic(() => import("./remove-metadata"), { ssr: false, loading: Loading }),
+  "csv-json": dynamic(() => import("./csv-json"), { ssr: false, loading: Loading }),
+  "jwt-decoder": dynamic(() => import("./jwt-decoder"), { ssr: false, loading: Loading }),
+  "regex-tester": dynamic(() => import("./regex-tester"), { ssr: false, loading: Loading }),
+  "word-counter": dynamic(() => import("./word-counter"), { ssr: false, loading: Loading }),
+  "password-generator": dynamic(() => import("./password-generator"), { ssr: false, loading: Loading }),
+  "qr-code": dynamic(() => import("./qr-code"), { ssr: false, loading: Loading }),
 };
 
 export function Workbench({ slug }: { slug: string }) {

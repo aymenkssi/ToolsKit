@@ -15,18 +15,21 @@ test.describe("F01 drop a file on the home page", () => {
     await expect(page.getByRole("list", { name: "Files to merge" }).getByRole("listitem")).toHaveCount(2);
   });
 
-  test("F01-E1 one image opens Image Compressor", async ({ page }) => {
+  test("F01-E1 one image offers the image tools, then opens the one picked", async ({ page }) => {
     const p = png("f01-pixel.png");
     await page.goto("/");
     const chooser = page.waitForEvent("filechooser");
     await page.getByRole("button", { name: "Choose files" }).click();
     await (await chooser).setFiles(p);
+    const picker = page.getByRole("dialog", { name: "Open f01-pixel.png with…" });
+    await expect(picker.getByRole("button")).toHaveText([/Image Compressor/, /Image Converter/, /Image Resizer/, /Remove Metadata/, /Cancel/]);
+    await picker.getByRole("button", { name: /Image Compressor/ }).click();
     await expect(page).toHaveURL(/\/tools\/image-compressor\/$/);
     await expect(page.getByRole("button", { name: /^Download/ })).toBeEnabled();
   });
 
   test("F01-E2 a file no tool opens explains that and stays on home", async ({ page }) => {
-    const t = raw("notes.txt", "just some notes");
+    const t = raw("archive.xyz", Buffer.from([0x00, 0x13, 0x37, 0x42]));
     await page.goto("/");
     const chooser = page.waitForEvent("filechooser");
     await page.getByRole("button", { name: "Choose files" }).click();

@@ -9,6 +9,8 @@ const SIGNATURES: { type: string; bytes: (number | null)[]; offset?: number }[] 
   { type: "image/jpeg", bytes: [0xff, 0xd8, 0xff] },
   { type: "image/gif", bytes: [0x47, 0x49, 0x46, 0x38] },
   { type: "image/webp", bytes: [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50] },
+  { type: "image/bmp", bytes: [0x42, 0x4d, null, null, null, null, 0x00, 0x00, 0x00, 0x00] },
+  { type: "image/avif", bytes: [0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69], offset: 4 }, // ftypavi(f|s), before MP4
   { type: "application/zip", bytes: [0x50, 0x4b, 0x03, 0x04] },
   { type: "video/mp4", bytes: [0x66, 0x74, 0x79, 0x70], offset: 4 },
 ];
@@ -43,7 +45,8 @@ export async function toolsForFiles(files: File[]): Promise<{ tools: Tool[]; typ
   const first = types[0];
   const sameType = types.every((t) => t === first);
   // Mixed types: only tools that accept every file.
-  const tools = TOOLS.filter((t) => (t.input === "file" || t.input === "files" || t.input === "text") &&
+  // Several files only go to tools that take several; one file can go to any tool that accepts it.
+  const tools = TOOLS.filter((t) => (files.length > 1 ? t.input === "files" : t.input === "file" || t.input === "files" || t.input === "text") &&
     files.every((f, i) => accepts(t, types[i], f.name)))
     // Several files prefer tools that take several.
     .sort((a, b) => (files.length > 1 ? Number(b.input === "files") - Number(a.input === "files") : 0) || byRank(a, b));

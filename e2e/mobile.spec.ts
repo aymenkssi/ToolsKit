@@ -1,12 +1,15 @@
 import { test, expect, expectAccessible } from "./fixtures/test";
 
-const PAGES = ["/", "/all-tools/", "/pdf/", "/tools/merge-pdf/", "/tools/image-compressor/", "/tools/json-formatter/", "/favorites/", "/recent/", "/settings/", "/contact/", "/about/", "/privacy/", "/terms/"];
+const PAGES = ["/", "/all-tools/", "/pdf/", "/tools/merge-pdf/", "/tools/image-compressor/", "/tools/json-formatter/", "/favorites/", "/recent/", "/settings/", "/contact/", "/about/", "/privacy/", "/terms/", "/offline/",
+  ...["compress-pdf", "split-pdf", "image-converter", "image-resizer", "remove-metadata", "csv-json", "jwt-decoder", "regex-tester", "word-counter", "password-generator", "qr-code"].map((s) => `/tools/${s}/`)];
 
 test.describe("@mobile phone width", () => {
   for (const path of PAGES) {
     test(`M-${path} has no sideways scroll and passes axe @mobile`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // Check the loaded tool, not its loading placeholder.
+      await expect(page.getByText("Loading the tool on your device…")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await expectAccessible(page);
     });
@@ -24,7 +27,7 @@ test.describe("@mobile phone width", () => {
 });
 
 test.describe("dark theme", () => {
-  for (const path of ["/", "/tools/merge-pdf/", "/tools/json-formatter/", "/settings/"]) {
+  for (const path of ["/", "/tools/merge-pdf/", "/tools/json-formatter/", "/settings/", "/tools/regex-tester/", "/tools/qr-code/", "/tools/csv-json/"]) {
     test(`D-${path} passes axe in dark mode`, async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem("tk:prefs", JSON.stringify({ theme: "dark" })));
       await page.goto(path);

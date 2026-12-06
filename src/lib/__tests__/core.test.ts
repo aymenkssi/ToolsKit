@@ -53,7 +53,7 @@ describe("sniffing", () => {
 
 describe("search", () => {
   it("finds tools by synonym and typo", () => {
-    expect(searchTools("shrink")[0]?.slug).toBe("image-compressor");
+    expect(searchTools("shrink").slice(0, 3).map((t) => t.slug)).toEqual(expect.arrayContaining(["image-compressor", "compress-pdf"]));
     expect(searchTools("combine pdf")[0]?.slug).toBe("merge-pdf");
     expect(searchTools("jsno")[0]?.slug).toBe("json-formatter");
   });
