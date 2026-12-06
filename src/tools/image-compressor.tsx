@@ -12,6 +12,7 @@ import { IMAGE_ACCEPT, IMAGE_LABEL } from "@/components/pages/image-intake";
 import { publishOutput } from "@/lib/outbox";
 import { baseName, downloadBlob } from "@/lib/output";
 import { createWorkerClient, type WorkerError } from "@/lib/worker-client";
+import { useT } from "@/lib/i18n/client";
 
 const MAX = 50 * 1024 * 1024;
 type Fmt = "image/jpeg" | "image/webp" | "image/png";
@@ -25,6 +26,7 @@ function useObjectUrl(blob: Blob | null) {
 }
 
 export default function ImageCompressor() {
+  const tr = useT();
   const toast = useToast();
   const client = useMemo(() => createWorkerClient(() => new Worker(new URL("../workers/image.worker.ts", import.meta.url), { type: "module" })), []);
   const [file, setFile] = useState<File | null>(null);
@@ -46,7 +48,7 @@ export default function ImageCompressor() {
 
   function take(f: File) {
     if (f.size > MAX) {
-      setError(`This image is ${formatBytes(f.size)}. The limit is ${formatBytes(MAX)}.`);
+      setError(tr("This image is {size}. The limit is {max}.", { size: formatBytes(f.size, tr.locale), max: formatBytes(MAX, tr.locale) }));
       return;
     }
     setError(null);
@@ -94,15 +96,15 @@ export default function ImageCompressor() {
     return (
       <div className="flex flex-col gap-3">
         <DropZone
-          title="Drop a photo to make it smaller"
+          title={tr("Drop a photo to make it smaller")}
           accept={IMAGE_ACCEPT}
-          acceptLabel={`${IMAGE_LABEL} · up to 50 MB`}
+          acceptLabel={`${IMAGE_LABEL} · ${tr("up to 50 MB")}`}
           onFiles={(f) => take(f[0])}
           onSample={async () => {
             const b = await client.call<Blob>("sample", null);
             take(new File([b], "sample-photo.png", { type: "image/png" }));
           }}
-          sampleLabel="Try a sample photo"
+          sampleLabel={tr("Try a sample photo")}
         />
         {error && <StatusBar tone="error">{error}</StatusBar>}
       </div>
@@ -115,19 +117,19 @@ export default function ImageCompressor() {
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field label="Save as">
+        <Field label={tr("Save as")}>
           {({ id }) => (
             <Select id={id} value={fmt} onChange={(e) => setFmt(e.target.value as Fmt)}>
-              <option value="image/webp">WebP (smallest)</option>
-              <option value="image/jpeg">JPEG (works everywhere)</option>
-              <option value="image/png">PNG (lossless)</option>
+              <option value="image/webp">{tr("WebP (smallest)")}</option>
+              <option value="image/jpeg">{tr("JPEG (works everywhere)")}</option>
+              <option value="image/png">{tr("PNG (lossless)")}</option>
             </Select>
           )}
         </Field>
-        <Slider label="Quality" value={quality} min={10} max={100} format={(v) => `${v}%`} disabled={fmt === "image/png"} onChange={(e) => setQuality(Number(e.target.value))} />
-        <Field label="Maximum width" hint={out ? `Original is ${out.originalWidth} × ${out.originalHeight} px` : "Leave empty to keep the size"}>
+        <Slider label={tr("Quality")} value={quality} min={10} max={100} format={(v) => `${v}%`} disabled={fmt === "image/png"} onChange={(e) => setQuality(Number(e.target.value))} />
+        <Field label={tr("Maximum width")} hint={out ? tr("Original is {w} × {h} px", { w: out.originalWidth, h: out.originalHeight }) : tr("Leave empty to keep the size")}>
           {({ id, describedBy }) => (
-            <Input id={id} inputMode="numeric" placeholder="e.g. 1600" value={maxWidth} aria-describedby={describedBy} onChange={(e) => setMaxWidth(e.target.value.replace(/\D/g, "").slice(0, 5))} />
+            <Input id={id} inputMode="numeric" placeholder={tr("e.g. 1600")} value={maxWidth} aria-describedby={describedBy} onChange={(e) => setMaxWidth(e.target.value.replace(/\D/g, "").slice(0, 5))} />
           )}
         </Field>
       </div>
@@ -136,32 +138,32 @@ export default function ImageCompressor() {
         <figure className="flex flex-col gap-2">
           <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg border border-border bg-surface-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
-            {beforeUrl && <img src={beforeUrl} alt={`Original: ${file.name}`} className="max-h-full max-w-full object-contain" />}
+            {beforeUrl && <img src={beforeUrl} alt={tr("Original: {name}", { name: file.name })} className="max-h-full max-w-full object-contain" />}
           </div>
           <figcaption className="flex items-center justify-between text-sm">
-            <span className="truncate font-semibold" title={file.name}>Original</span>
-            <span className="text-muted tabular-nums">{formatBytes(file.size)}</span>
+            <span className="truncate font-semibold" title={file.name}>{tr("Original")}</span>
+            <span className="text-muted tabular-nums">{formatBytes(file.size, tr.locale)}</span>
           </figcaption>
         </figure>
         <figure className="flex flex-col gap-2">
           <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg border border-border bg-surface-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
-            {afterUrl && <img src={afterUrl} alt="Compressed preview" className="max-h-full max-w-full object-contain" />}
+            {afterUrl && <img src={afterUrl} alt={tr("Compressed preview")} className="max-h-full max-w-full object-contain" />}
             {busy && (
               <div className="absolute inset-x-4 bottom-4">
-                <ProgressBar label="Compressing" />
+                <ProgressBar label={tr("Compressing")} />
               </div>
             )}
           </div>
           <figcaption className="flex items-center justify-between text-sm">
             <span className="font-semibold">
-              New {EXT[fmt].toUpperCase()}
+              {tr("New {format}", { format: EXT[fmt].toUpperCase() })}
               {out && ` · ${out.width} × ${out.height}`}
             </span>
             <span className="flex items-center gap-2 tabular-nums">
-              {out && <span className="text-muted">{formatBytes(out.blob.size)}</span>}
+              {out && <span className="text-muted">{formatBytes(out.blob.size, tr.locale)}</span>}
               {out && !bigger && <Badge tone="success">−{Math.round(saved * 100)}%</Badge>}
-              {bigger && <Badge tone="danger">larger</Badge>}
+              {bigger && <Badge tone="danger">{tr("larger")}</Badge>}
             </span>
           </figcaption>
         </figure>
@@ -169,7 +171,7 @@ export default function ImageCompressor() {
 
       {bigger && (
         <StatusBar tone="error">
-          The new file is not smaller than the original. {fmt === "image/png" ? "PNG ignores quality: try WebP or JPEG." : "Lower the quality or set a maximum width."}
+          {tr("The new file is not smaller than the original.")}{" "}{fmt === "image/png" ? tr("PNG ignores quality: try WebP or JPEG.") : tr("Lower the quality or set a maximum width.")}
         </StatusBar>
       )}
       {error && <StatusBar tone="error">{error}</StatusBar>}
@@ -182,14 +184,13 @@ export default function ImageCompressor() {
           onClick={() => {
             if (!out) return;
             downloadBlob(out.blob, `${baseName(file.name)}-small.${EXT[fmt]}`);
-            toast("Image downloaded");
+            toast(tr("Image downloaded"));
           }}
         >
-          Download {out ? formatBytes(out.blob.size) : ""}
+          {out ? tr("Download {name}", { name: formatBytes(out.blob.size, tr.locale) }) : tr("Download")}
         </Button>
         <Button variant="ghost" icon={<RotateCcw className="size-4" aria-hidden="true" />} onClick={() => { seq.current++; setFile(null); setOut(null); setError(null); }}>
-          Choose another image
-        </Button>
+          {tr("Choose another image")}</Button>
       </div>
     </div>
   );

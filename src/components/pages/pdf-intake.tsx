@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useMemo, useState } from "react";
 import { formatBytes } from "@/components/ui/files";
 import { useIncoming } from "@/lib/incoming";
@@ -10,6 +11,7 @@ export type LoadedPdf = { file: File; pages: number };
 
 /** One PDF in, checked by the PDF worker. Shared by Compress PDF and Split PDF. */
 export function usePdfFile(slug: string) {
+  const tr = useT();
   const client = useMemo(() => createWorkerClient(() => new Worker(new URL("../../workers/pdf.worker.ts", import.meta.url), { type: "module" })), []);
   const [pdf, setPdf] = useState<LoadedPdf | null>(null);
   const [reading, setReading] = useState(false);
@@ -24,7 +26,7 @@ export function usePdfFile(slug: string) {
     setError(null);
     setPdf(null);
     if (file.size > MAX) {
-      setError(`This PDF is ${formatBytes(file.size)}. The limit is ${formatBytes(MAX)}.`);
+      setError(tr("This PDF is {size}. The limit is {max}.", { size: formatBytes(file.size, tr.locale), max: formatBytes(MAX, tr.locale) }));
       return;
     }
     setReading(true);

@@ -9,12 +9,14 @@ import { useIncoming } from "@/lib/incoming";
 import { publishOutput } from "@/lib/outbox";
 import { downloadBlob } from "@/lib/output";
 import { createWorkerClient, type WorkerError } from "@/lib/worker-client";
+import { useT } from "@/lib/i18n/client";
 
 const MAX_TOTAL = 500 * 1024 * 1024;
 
 type Item = { id: string; file: File; pages?: number; status: "ready" | "error"; error?: string };
 
 export default function MergePdf() {
+  const tr = useT();
   const toast = useToast();
   const client = useMemo(() => createWorkerClient(() => new Worker(new URL("../workers/pdf.worker.ts", import.meta.url), { type: "module" })), []);
   const [items, setItems] = useState<Item[]>([]);
@@ -60,7 +62,7 @@ export default function MergePdf() {
   async function loadSamples() {
     const make = (pages: number, title: string) =>
       client.call<Uint8Array>("sample", { pages, title }).then((b) => new File([b as BlobPart], `${title.toLowerCase().replace(/\s+/g, "-")}.pdf`, { type: "application/pdf" }));
-    const files = await Promise.all([make(2, "Sample A"), make(3, "Sample B")]);
+    const files = await Promise.all([make(2, tr("Sample A")), make(3, tr("Sample B"))]);
     void add(files);
   }
 
@@ -88,7 +90,7 @@ export default function MergePdf() {
       const blob = new Blob([r.bytes as BlobPart], { type: "application/pdf" });
       setResult({ blob, pages: r.pages });
       downloadBlob(blob, "merged.pdf");
-      toast("Merged PDF downloaded");
+      toast(tr("Merged PDF downloaded"));
     } catch (e) {
       const err = e as WorkerError;
       if (err.code !== "cancelled") setError(err.message);
@@ -101,32 +103,32 @@ export default function MergePdf() {
   return (
     <div className="flex flex-col gap-4">
       <DropZone
-        title={items.length ? "Add more PDFs" : "Drop two or more PDFs to merge"}
+        title={items.length ? tr("Add more PDFs") : tr("Drop two or more PDFs to merge")}
         accept={[".pdf", "application/pdf"]}
-        acceptLabel="PDF only · order is up to you"
+        acceptLabel={tr("PDF only · order is up to you")}
         multiple
         onFiles={add}
         onSample={items.length ? undefined : loadSamples}
-        sampleLabel="Try two sample PDFs"
+        sampleLabel={tr("Try two sample PDFs")}
         disabled={busy}
       />
 
       {items.length > 0 && (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg">Files, in merge order</h2>
+            <h2 className="text-lg">{tr("Files, in merge order")}</h2>
             <p className="text-sm text-muted">
-              {items.length} file{items.length > 1 ? "s" : ""} · {formatBytes(total)}
-              {good.length > 0 && ` · ${good.reduce((n, i) => n + (i.pages ?? 0), 0)} pages`}
+              {tr(items.length > 1 ? "{n} files" : "{n} file", { n: items.length })} · {formatBytes(total, tr.locale)}
+              {good.length > 0 && ` · ${tr("{n} pages", { n: good.reduce((n, i) => n + (i.pages ?? 0), 0) })}`}
             </p>
           </div>
-          <ol className="flex flex-col gap-2" aria-label="Files to merge">
+          <ol className="flex flex-col gap-2" aria-label={tr("Files to merge")}>
             {items.map((it, i) => (
               <FileRow
                 key={it.id}
                 name={it.file.name}
                 size={it.file.size}
-                meta={it.pages !== undefined ? `${it.pages} page${it.pages === 1 ? "" : "s"}` : it.status === "ready" ? "Reading…" : undefined}
+                meta={it.pages !== undefined ? tr(it.pages === 1 ? "{n} page" : "{n} pages", { n: it.pages }) : it.status === "ready" ? tr("Reading…") : undefined}
                 status={it.status === "error" ? "error" : result ? "done" : "ready"}
                 error={it.error}
                 index={i}
@@ -139,31 +141,27 @@ export default function MergePdf() {
         </>
       )}
 
-      {busy && <ProgressBar value={progress} label="Merging" />}
-      {tooBig && <StatusBar tone="error">These files add up to {formatBytes(total)}. The limit is {formatBytes(MAX_TOTAL)} so your browser doesn&apos;t run out of memory.</StatusBar>}
-      {items.some((i) => i.status === "error") && <StatusBar tone="error">Remove the files marked in red to continue.</StatusBar>}
-      {items.length === 1 && !items[0].error && <StatusBar>Add at least one more PDF to merge.</StatusBar>}
+      {busy && <ProgressBar value={progress} label={tr("Merging")} />}
+      {tooBig && <StatusBar tone="error">{tr("These files add up to {size}. The limit is {max} so your browser doesn't run out of memory.", { size: formatBytes(total, tr.locale), max: formatBytes(MAX_TOTAL, tr.locale) })}</StatusBar>}
+      {items.some((i) => i.status === "error") && <StatusBar tone="error">{tr("Remove the files marked in red to continue.")}</StatusBar>}
+      {items.length === 1 && !items[0].error && <StatusBar>{tr("Add at least one more PDF to merge.")}</StatusBar>}
       {error && <StatusBar tone="error">{error}</StatusBar>}
       {result && (
         <StatusBar tone="success">
-          Done: {result.pages} pages, {formatBytes(result.blob.size)}. The file is in your downloads.
-        </StatusBar>
+          {tr("Done: {n} pages, {size}. The file is in your downloads.", { n: result.pages, size: formatBytes(result.blob.size, tr.locale) })}</StatusBar>
       )}
 
       {items.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {busy ? (
             <Button variant="secondary" icon={<Square className="size-4" aria-hidden="true" />} onClick={() => client.cancel()}>
-              Stop
-            </Button>
+              {tr("Stop")}</Button>
           ) : result ? (
             <Button variant="primary" icon={<Download className="size-4" aria-hidden="true" />} onClick={() => downloadBlob(result.blob, "merged.pdf")}>
-              Download again
-            </Button>
+              {tr("Download again")}</Button>
           ) : (
             <Button variant="primary" disabled={!canMerge} onClick={merge} icon={<Download className="size-4" aria-hidden="true" />}>
-              Merge and download
-            </Button>
+              {tr("Merge and download")}</Button>
           )}
           <Button
             variant="ghost"
@@ -175,8 +173,7 @@ export default function MergePdf() {
               setError(null);
             }}
           >
-            Start over
-          </Button>
+            {tr("Start over")}</Button>
         </div>
       )}
     </div>

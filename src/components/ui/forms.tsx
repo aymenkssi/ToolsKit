@@ -3,6 +3,7 @@
 import { clsx } from "clsx";
 import { AlertCircle } from "lucide-react";
 import { useId, type ComponentProps, type ReactNode } from "react";
+import { useT } from "@/lib/i18n/client";
 
 const control =
   "w-full rounded-md border border-border-input bg-surface text-text placeholder:text-muted " +
@@ -19,6 +20,7 @@ type FieldProps = {
 };
 
 export function Field({ label, hideLabel, hint, error, children }: FieldProps) {
+  const tr = useT();
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errId = error ? `${id}-err` : undefined;
@@ -37,7 +39,7 @@ export function Field({ label, hideLabel, hint, error, children }: FieldProps) {
       {error && (
         <p id={errId} className="flex items-center gap-1.5 text-sm text-danger">
           <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          {error}
+          {tr(error)}
         </p>
       )}
     </div>

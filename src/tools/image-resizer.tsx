@@ -10,12 +10,14 @@ import { FORMAT_EXT, FORMAT_NAME, IMAGE_ACCEPT, IMAGE_LABEL, useEncode, useImage
 import { ImagePreview } from "@/components/pages/image-preview";
 import { baseName, downloadBlob } from "@/lib/output";
 import { publishOutput } from "@/lib/outbox";
+import { useT } from "@/lib/i18n/client";
 
 type Mode = "pixels" | "percent";
 const PERCENTS = ["25", "50", "75", "150", "200"];
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 5);
 
 export default function ImageResizer() {
+  const tr = useT();
   const toast = useToast();
   const { client, image, formats, error, open, sample, reset } = useImageFile("image-resizer");
   const [mode, setMode] = useState<Mode>("pixels");
@@ -53,7 +55,7 @@ export default function ImageResizer() {
   if (!image) {
     return (
       <div className="flex flex-col gap-3">
-        <DropZone title="Drop an image to resize" accept={IMAGE_ACCEPT} acceptLabel={`${IMAGE_LABEL} · up to 50 MB`} onFiles={(f) => void open(f[0])} onSample={() => void sample()} sampleLabel="Try a sample image" />
+        <DropZone title={tr("Drop an image to resize")} accept={IMAGE_ACCEPT} acceptLabel={`${IMAGE_LABEL} · ${tr("up to 50 MB")}`} onFiles={(f) => void open(f[0])} onSample={() => void sample()} sampleLabel={tr("Try a sample image")} />
         {error && <StatusBar tone="error">{error}</StatusBar>}
       </div>
     );
@@ -62,41 +64,41 @@ export default function ImageResizer() {
   return (
     <div className="flex flex-col gap-5">
       <RadioCards<Mode>
-        legend="Resize by"
+        legend={tr("Resize by")}
         name="mode"
         value={mode}
         onChange={setMode}
         options={[
-          { value: "pixels", label: "Exact size", hint: "Width and height in pixels" },
-          { value: "percent", label: "Percentage", hint: "Scale both sides together" },
+          { value: "pixels", label: tr("Exact size"), hint: tr("Width and height in pixels") },
+          { value: "percent", label: tr("Percentage"), hint: tr("Scale both sides together") },
         ]}
       />
       {mode === "pixels" ? (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Width (px)">
+            <Field label={tr("Width (px)")}>
               {({ id }) => (
                 <Input id={id} inputMode="numeric" value={w} onChange={(e) => { const v = digits(e.target.value); setW(v); if (lock && v) setH(String(Math.max(1, Math.round(Number(v) * ratio)))); }} />
               )}
             </Field>
-            <Field label="Height (px)">
+            <Field label={tr("Height (px)")}>
               {({ id }) => (
                 <Input id={id} inputMode="numeric" value={h} onChange={(e) => { const v = digits(e.target.value); setH(v); if (lock && v) setW(String(Math.max(1, Math.round(Number(v) / ratio)))); }} />
               )}
             </Field>
           </div>
-          <Checkbox label="Keep proportions" hint="Changing one side updates the other" checked={lock} onChange={(e) => setLock(e.target.checked)} />
+          <Checkbox label={tr("Keep proportions")} hint={tr("Changing one side updates the other")} checked={lock} onChange={(e) => setLock(e.target.checked)} />
         </div>
       ) : (
-        <RadioCards legend="Scale" name="percent" value={percent} columns={4} onChange={setPercent} options={PERCENTS.map((p) => ({ value: p, label: `${p}%` }))} />
+        <RadioCards legend={tr("Scale")} name="percent" value={percent} columns={4} onChange={setPercent} options={PERCENTS.map((p) => ({ value: p, label: `${p}%` }))} />
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <ImagePreview src={beforeUrl} alt={`Original: ${image.file.name}`} caption={`Original · ${image.width} × ${image.height}`} meta={formatBytes(image.file.size)} />
-        <ImagePreview src={afterUrl} alt="Resized preview" caption={size ? `New · ${size.width} × ${size.height}` : "New"} meta={enc.out ? formatBytes(enc.out.blob.size) : undefined} busy={enc.busy} />
+        <ImagePreview src={beforeUrl} alt={tr("Original: {name}", { name: image.file.name })} caption={`${tr("Original")} · ${image.width} × ${image.height}`} meta={formatBytes(image.file.size, tr.locale)} />
+        <ImagePreview src={afterUrl} alt={tr("Resized preview")} caption={size ? `${tr("New")} · ${size.width} × ${size.height}` : tr("New")} meta={enc.out ? formatBytes(enc.out.blob.size, tr.locale) : undefined} busy={enc.busy} />
       </div>
-      {!size && <StatusBar>Type a width and a height above zero.</StatusBar>}
-      {size && (size.width > image.width || size.height > image.height) && <StatusBar>Making an image bigger than its original adds no detail: it will look softer.</StatusBar>}
+      {!size && <StatusBar>{tr("Type a width and a height above zero.")}</StatusBar>}
+      {size && (size.width > image.width || size.height > image.height) && <StatusBar>{tr("Making an image bigger than its original adds no detail: it will look softer.")}</StatusBar>}
       {(enc.error || error) && <StatusBar tone="error">{enc.error ?? error}</StatusBar>}
 
       <div className="flex flex-wrap gap-2">
@@ -107,14 +109,13 @@ export default function ImageResizer() {
           onClick={() => {
             if (!enc.out) return;
             downloadBlob(enc.out.blob, name);
-            toast("Resized image downloaded");
+            toast(tr("Resized image downloaded"));
           }}
         >
-          Download {FORMAT_NAME[type]}
+          {tr("Download {name}", { name: FORMAT_NAME[type] })}
         </Button>
         <Button variant="ghost" icon={<RotateCcw className="size-4" aria-hidden="true" />} onClick={() => { enc.clear(); reset(); }}>
-          Choose another image
-        </Button>
+          {tr("Choose another image")}</Button>
       </div>
     </div>
   );

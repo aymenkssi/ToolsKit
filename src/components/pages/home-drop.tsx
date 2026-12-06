@@ -13,12 +13,14 @@ import { useShell } from "@/components/shell/app-shell";
 import { sendTo } from "@/lib/inbox";
 import { TOOLS, toolHref, type Tool } from "@/lib/registry";
 import { toolsForFiles, toolsForText } from "@/lib/route";
+import { useT } from "@/lib/i18n/client";
 
 const ACCEPT = Array.from(new Set(TOOLS.flatMap((t) => t.accepts)));
 
 type Choice = { tools: Tool[]; files?: File[]; text?: string; label: string };
 
 export function HomeDrop() {
+  const tr = useT();
   const push = useLocalePush();
   const toast = useToast();
   const { openSearch } = useShell();
@@ -34,8 +36,8 @@ export function HomeDrop() {
   async function onFiles(files: File[]) {
     setNothing(null);
     const { tools } = await toolsForFiles(files);
-    const label = files.length > 1 ? `${files.length} files` : files[0].name;
-    if (tools.length === 0) setNothing(`No tool here opens ${label} yet.`);
+    const label = files.length > 1 ? tr("{n} files", { n: files.length }) : files[0].name;
+    if (tools.length === 0) setNothing(tr("No tool here opens {label} yet.", { label }));
     else if (tools.length === 1) open(tools[0], { files });
     else setChoice({ tools, files, label });
   }
@@ -43,16 +45,16 @@ export function HomeDrop() {
   function onText(text: string) {
     setNothing(null);
     const { tools } = toolsForText(text);
-    if (tools.length === 0) setNothing("That text doesn't match a tool yet. Try search instead.");
+    if (tools.length === 0) setNothing(tr("That text doesn't match a tool yet. Try search instead."));
     else if (tools.length === 1) open(tools[0], { text });
-    else setChoice({ tools, text, label: "your text" });
+    else setChoice({ tools, text, label: tr("your text") });
   }
 
   async function paste() {
     try {
       const text = await navigator.clipboard.readText();
       if (!text.trim()) {
-        toast("Your clipboard is empty", "info");
+        toast(tr("Your clipboard is empty"), "info");
         return;
       }
       onText(text);
@@ -65,26 +67,24 @@ export function HomeDrop() {
   return (
     <div className="flex flex-col gap-3">
       <DropZone
-        title="Drop a file or paste text. It stays on this device."
+        title={tr("Drop a file or paste text. It stays on this device.")}
         accept={ACCEPT}
-        acceptLabel="PDF · images · JSON · CSV"
+        acceptLabel={tr("PDF · images · JSON · CSV")}
         multiple
         onFiles={onFiles}
         extra={
           <>
             <Button variant="secondary" icon={<ClipboardPaste className="size-4" aria-hidden="true" />} onClick={paste}>
-              Paste
-            </Button>
+              {tr("Paste")}</Button>
             <Button variant="ghost" icon={<Search className="size-4" aria-hidden="true" />} onClick={openSearch}>
-              Find a tool
-            </Button>
+              {tr("Find a tool")}</Button>
           </>
         }
       />
 
       {manualPaste && (
         <div className="rounded-lg border border-border bg-surface p-4">
-          <Field label="Paste here" hint="Your browser didn't let the page read the clipboard. Press Ctrl V or ⌘ V in this box.">
+          <Field label={tr("Paste here")} hint={tr("Your browser didn't let the page read the clipboard. Press Ctrl V or ⌘ V in this box.")}>
             {({ id, describedBy }) => (
               <Textarea
                 id={id}
@@ -110,16 +110,14 @@ export function HomeDrop() {
         <p role="status" className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">
           {nothing}{" "}
           <Link href="/contact/" className="font-semibold underline">
-            Ask for a tool
-          </Link>
+            {tr("Ask for a tool")}</Link>
         </p>
       )}
 
       {choice && (
         <div role="dialog" aria-labelledby="pick-title" className="rounded-lg border border-border bg-surface p-4">
           <p id="pick-title" className="font-semibold">
-            Open {choice.label} with…
-          </p>
+            {tr("Open {label} with…", { label: choice.label })}</p>
           <ul className="mt-3 flex flex-col gap-2">
             {choice.tools.map((t) => (
               <li key={t.slug}>
@@ -129,15 +127,14 @@ export function HomeDrop() {
                   className="flex w-full items-center gap-3 rounded-md border border-border px-3 py-2 text-left hover:border-border-strong"
                 >
                   <CategoryDot category={t.category} />
-                  <span className="font-semibold">{t.name}</span>
-                  <span className="truncate text-sm text-muted">{t.short}</span>
+                  <span className="font-semibold">{tr(t.name)}</span>
+                  <span className="truncate text-sm text-muted">{tr(t.short)}</span>
                 </button>
               </li>
             ))}
           </ul>
           <Button variant="ghost" size="sm" className="mt-2" onClick={() => setChoice(null)}>
-            Cancel
-          </Button>
+            {tr("Cancel")}</Button>
         </div>
       )}
     </div>

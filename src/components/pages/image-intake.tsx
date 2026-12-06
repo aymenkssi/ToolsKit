@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/components/ui/files";
 import { useIncoming } from "@/lib/incoming";
@@ -20,6 +21,7 @@ export function useObjectUrl(blob: Blob | null) {
 
 /** One image in, decoded once by the image worker to check it opens and to read its size. */
 export function useImageFile(slug: string) {
+  const tr = useT();
   const client = useMemo(() => createWorkerClient(() => new Worker(new URL("../../workers/image.worker.ts", import.meta.url), { type: "module" })), []);
   const [image, setImage] = useState<LoadedImage | null>(null);
   const [formats, setFormats] = useState<string[]>(["image/png", "image/jpeg"]);
@@ -34,7 +36,7 @@ export function useImageFile(slug: string) {
   async function open(file: File) {
     setError(null);
     if (file.size > MAX) {
-      setError(`This image is ${formatBytes(file.size)}. The limit is ${formatBytes(MAX)}.`);
+      setError(tr("This image is {size}. The limit is {max}.", { size: formatBytes(file.size, tr.locale), max: formatBytes(MAX, tr.locale) }));
       return;
     }
     try {

@@ -38,6 +38,13 @@ const SYNONYMS: Record<string, string> = {
   "mot de passe": "password",
 };
 
+/** The French words of a tool's copy that its English copy doesn't already have, so shared words like "AVIF" don't count twice. */
+function frenchOnly(english: string[]) {
+  const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const en = new Set(english.flatMap(words));
+  return [...new Set(english.flatMap((x) => words(translate("fr", x))))].filter((w) => !en.has(w)).join(" ");
+}
+
 const index = new MiniSearch<Tool & { id: string; categoryName: string; keywordText: string; frText: string }>({
   // Every tool is indexed in English and French, so either language finds it.
   fields: ["name", "short", "keywordText", "categoryName", "frText"],
@@ -57,7 +64,7 @@ index.addAll(
     id: t.slug,
     categoryName: getCategory(t.category)?.name ?? "",
     keywordText: t.keywords.join(" "),
-    frText: [t.name, t.short, getCategory(t.category)?.name ?? ""].map((x) => translate("fr", x)).filter((x, i) => x !== [t.name, t.short, getCategory(t.category)?.name ?? ""][i]).join(" "),
+    frText: frenchOnly([t.name, t.short, getCategory(t.category)?.name ?? ""]),
   })),
 );
 

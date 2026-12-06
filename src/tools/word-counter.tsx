@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/forms";
 import { useIncoming } from "@/lib/incoming";
 import { textStats } from "@/lib/text-tools";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { intlLocale, type Locale } from "@/lib/i18n";
 
 function minutes(m: number) {
   if (m === 0) return "0 min";
@@ -13,10 +15,12 @@ function minutes(m: number) {
 }
 
 export default function WordCounter() {
+  const tr = useT();
+  const locale = useLocale();
   const [text, setText] = useState("");
   const deferred = useDeferredValue(text);
   const s = useMemo(() => textStats(deferred), [deferred]);
-  const n = (v: number) => v.toLocaleString("en-GB");
+  const n = (v: number) => v.toLocaleString(intlLocale(locale));
 
   useIncoming("word-counter", ({ text: t, files }) => {
     if (t) setText(t);
@@ -24,14 +28,14 @@ export default function WordCounter() {
   });
 
   const stats: [string, string][] = [
-    ["Words", n(s.words)],
-    ["Characters", n(s.characters)],
-    ["Without spaces", n(s.noSpaces)],
-    ["Sentences", n(s.sentences)],
-    ["Paragraphs", n(s.paragraphs)],
-    ["Lines", n(s.lines)],
-    ["Reading time", minutes(s.readingMinutes)],
-    ["Speaking time", minutes(s.speakingMinutes)],
+    [tr("Words"), n(s.words)],
+    [tr("Characters"), n(s.characters)],
+    [tr("Without spaces"), n(s.noSpaces)],
+    [tr("Sentences"), n(s.sentences)],
+    [tr("Paragraphs"), n(s.paragraphs)],
+    [tr("Lines"), n(s.lines)],
+    [tr("Reading time"), minutes(s.readingMinutes)],
+    [tr("Speaking time"), minutes(s.speakingMinutes)],
   ];
 
   return (
@@ -44,12 +48,12 @@ export default function WordCounter() {
           </div>
         ))}
       </dl>
-      <Field label="Your text">
-        {({ id }) => <Textarea id={id} rows={14} value={text} placeholder="Type or paste text. Counts update as you go." onChange={(e) => setText(e.target.value)} />}
+      <Field label={tr("Your text")}>
+        {({ id }) => <Textarea id={id} rows={14} value={text} placeholder={tr("Type or paste text. Counts update as you go.")} onChange={(e) => setText(e.target.value)} />}
       </Field>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-semibold">Most used words</p>
+          <p className="text-sm font-semibold">{tr("Most used words")}</p>
           {s.top.length ? (
             <ol className="mt-2 flex flex-wrap gap-2">
               {s.top.map(([w, c]) => (
@@ -59,10 +63,10 @@ export default function WordCounter() {
               ))}
             </ol>
           ) : (
-            <p className="mt-1 text-sm text-muted">Shows up once there is some text. Short words like “the” are left out.</p>
+            <p className="mt-1 text-sm text-muted">{tr("Shows up once there is some text. Short words like “the” are left out.")}</p>
           )}
         </div>
-        <Button variant="ghost" disabled={!text} onClick={() => setText("")}>Clear</Button>
+        <Button variant="ghost" disabled={!text} onClick={() => setText("")}>{tr("Clear")}</Button>
       </div>
     </div>
   );

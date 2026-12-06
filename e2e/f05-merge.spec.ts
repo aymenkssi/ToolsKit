@@ -83,6 +83,8 @@ test.describe("F05 merge PDFs", () => {
     guard.allowConsole(/ERR_INTERNET_DISCONNECTED|Failed to (load|fetch)/);
     await page.goto("/tools/merge-pdf/");
     await expect(page.getByRole("button", { name: "Try two sample PDFs" })).toBeVisible();
+    // "Loaded" includes the PDF worker, which starts fetching its code on mount.
+    await page.waitForLoadState("networkidle");
     await context.setOffline(true);
     await addFiles(page, [await pdf("f05-o1.pdf", 1), await pdf("f05-o2.pdf", 2)]);
     await expect(page.getByText("3 pages", { exact: false }).first()).toBeVisible();

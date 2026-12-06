@@ -5,9 +5,11 @@ import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { put, handoffUrl, toFiles } from "@/lib/handoff";
 import { publishOutput, useOutput } from "@/lib/outbox";
+import { useT } from "@/lib/i18n/client";
 
 /** "Next:" row under a workbench. Appears once the tool has a result, and carries it over (flow F08). */
 export function ContinueIn({ slug, targets }: { slug: string; targets: { slug: string; label: string }[] }) {
+  const tr = useT();
   const push = useLocalePush();
   const out = useOutput(slug);
   const [going, setGoing] = useState<string | null>(null);
@@ -26,7 +28,7 @@ export function ContinueIn({ slug, targets }: { slug: string; targets: { slug: s
 
   return (
     <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-      <span className="text-sm font-semibold text-secondary">Next, with this result:</span>
+      <span className="text-sm font-semibold text-secondary">{tr("Next, with this result:")}</span>
       {targets.map((t) => (
         <button
           key={t.slug}
@@ -35,7 +37,7 @@ export function ContinueIn({ slug, targets }: { slug: string; targets: { slug: s
           onClick={() => go(t.slug)}
           className="inline-flex h-7 items-center gap-1 rounded-pill border border-border bg-surface px-3 text-sm font-medium text-text transition-colors hover:border-border-strong disabled:opacity-60"
         >
-          {t.label}
+          {tr(t.label)}
           <ArrowRight className="size-3.5" aria-hidden="true" />
         </button>
       ))}

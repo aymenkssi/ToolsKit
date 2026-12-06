@@ -1,5 +1,6 @@
 "use client";
 
+import { msg } from "@/lib/i18n";
 import { ArrowLeftRight, Copy, Download, FileUp } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { csvToJson, jsonToCsv, type Delimiter } from "@/lib/csv";
 import { useIncoming } from "@/lib/incoming";
 import { copyText, downloadBlob } from "@/lib/output";
 import { publishOutput } from "@/lib/outbox";
+import { useT } from "@/lib/i18n/client";
 
 type Dir = "csv2json" | "json2csv";
 const EXAMPLE_CSV = `name,city,joined,active
@@ -23,9 +25,10 @@ const DELIMS: { value: Delimiter | "auto"; label: string }[] = [
   { value: "\t", label: "Tab" },
   { value: "|", label: "Pipe |" },
 ];
-const DELIM_NAME: Record<Delimiter, string> = { ",": "commas", ";": "semicolons", "\t": "tabs", "|": "pipes" };
+const DELIM_NAME: Record<Delimiter, string> = { ",": msg("commas"), ";": msg("semicolons"), "\t": msg("tabs"), "|": msg("pipes") };
 
 export default function CsvJson() {
+  const tr = useT();
   const toast = useToast();
   const [dir, setDir] = useState<Dir>("csv2json");
   const [input, setInput] = useState(EXAMPLE_CSV);
@@ -36,10 +39,10 @@ export default function CsvJson() {
   const deferred = useDeferredValue(input);
 
   const result = useMemo(() => {
-    if (!deferred.trim()) return { ok: false as const, message: dir === "csv2json" ? "Paste CSV to start." : "Paste a JSON array to start." };
+    if (!deferred.trim()) return { ok: false as const, message: dir === "csv2json" ? tr("Paste CSV to start.") : tr("Paste a JSON array to start.") };
     if (dir === "csv2json") {
       const r = csvToJson(deferred, { delimiter: delim === "auto" ? undefined : delim, header, types });
-      return r.ok ? { ok: true as const, output: JSON.stringify(r.value, null, 2), info: `${r.rows} row${r.rows === 1 ? "" : "s"}, split on ${DELIM_NAME[r.delimiter]}` } : r;
+      return r.ok ? { ok: true as const, output: JSON.stringify(r.value, null, 2), info: tr(r.rows === 1 ? "{n} row, split on {delim}" : "{n} rows, split on {delim}", { n: r.rows, delim: tr(DELIM_NAME[r.delimiter]) }) } : r;
     }
     const r = jsonToCsv(deferred, delim === "auto" ? "," : delim);
     return r.ok ? { ok: true as const, output: r.output, info: `${r.rows} row${r.rows === 1 ? "" : "s"}` } : r;
@@ -66,7 +69,7 @@ export default function CsvJson() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-full md:w-auto md:flex-1">
           <RadioCards<Dir>
-            legend="Direction"
+            legend={tr("Direction")}
             name="dir"
             value={dir}
             onChange={(d) => setDir(d)}
@@ -86,12 +89,11 @@ export default function CsvJson() {
             setDir(dir === "csv2json" ? "json2csv" : "csv2json");
           }}
         >
-          Swap: use the result as input
-        </Button>
+          {tr("Swap: use the result as input")}</Button>
       </div>
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-full sm:w-48">
-          <Field label="Separator">
+          <Field label={tr("Separator")}>
             {({ id }) => (
               <Select id={id} value={delim} onChange={(e) => setDelim(e.target.value as Delimiter | "auto")}>
                 {DELIMS.filter((d) => dir === "csv2json" || d.value !== "auto").map((d) => (
@@ -103,13 +105,12 @@ export default function CsvJson() {
         </div>
         {dir === "csv2json" && (
           <>
-            <Checkbox label="First row is headers" checked={header} onChange={(e) => setHeader(e.target.checked)} />
-            <Checkbox label="Turn numbers and true/false into values" checked={types} onChange={(e) => setTypes(e.target.checked)} />
+            <Checkbox label={tr("First row is headers")} checked={header} onChange={(e) => setHeader(e.target.checked)} />
+            <Checkbox label={tr("Turn numbers and true/false into values")} checked={types} onChange={(e) => setTypes(e.target.checked)} />
           </>
         )}
         <Button className="sm:ml-auto" variant="secondary" icon={<FileUp className="size-4" aria-hidden="true" />} onClick={() => fileInput.current?.click()}>
-          Open file
-        </Button>
+          {tr("Open file")}</Button>
         <input
           ref={fileInput}
           type="file"
@@ -130,12 +131,12 @@ export default function CsvJson() {
         <Field label={dir === "csv2json" ? "CSV" : "JSON"}>
           {({ id }) => <Textarea id={id} mono rows={14} value={input} aria-invalid={!result.ok && input.trim() !== "" ? true : undefined} onChange={(e) => setInput(e.target.value)} />}
         </Field>
-        <Field label="Result">
-          {({ id }) => <Textarea id={id} mono rows={14} readOnly value={result.ok ? result.output : ""} placeholder="The converted data shows up here." />}
+        <Field label={tr("Result")}>
+          {({ id }) => <Textarea id={id} mono rows={14} readOnly value={result.ok ? result.output : ""} placeholder={tr("The converted data shows up here.")} />}
         </Field>
       </div>
       {result.ok ? (
-        <StatusBar tone="success">{result.info} · {formatBytes(new Blob([result.output]).size)}</StatusBar>
+        <StatusBar tone="success">{result.info} · {formatBytes(new Blob([result.output]).size, tr.locale)}</StatusBar>
       ) : (
         <StatusBar tone={input.trim() ? "error" : "neutral"}>{result.message}</StatusBar>
       )}
@@ -147,13 +148,12 @@ export default function CsvJson() {
           onClick={async () => {
             if (!result.ok) return;
             const ok = await copyText(result.output);
-            toast(ok ? "Copied to clipboard" : "Your browser blocked copying.", ok ? "success" : "error");
+            toast(ok ? tr("Copied to clipboard") : tr("Your browser blocked copying."), ok ? "success" : "error");
           }}
         >
-          Copy
-        </Button>
+          {tr("Copy")}</Button>
         <Button variant="secondary" disabled={!result.ok} icon={<Download className="size-4" aria-hidden="true" />} onClick={() => result.ok && downloadBlob(new Blob([result.output], { type: outType }), outName)}>
-          Download {outName}
+          {tr("Download {name}", { name: outName })}
         </Button>
       </div>
     </div>

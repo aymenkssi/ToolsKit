@@ -63,8 +63,8 @@ const interactive =
   "hover:border-border-strong hover:shadow-card focus-within:border-border-strong";
 
 export function ToolCard({
-  href, name, description, category, favorite, compact,
-}: { href: string; name: string; description: string; category?: CategoryColor; favorite?: boolean; compact?: boolean }) {
+  href, name, description, category, favorite, compact, favoriteLabel = "Saved",
+}: { href: string; name: string; description: string; category?: CategoryColor; favorite?: boolean; compact?: boolean; favoriteLabel?: string }) {
   return (
     <div className={clsx(interactive, compact ? "px-3 py-2.5" : "p-4")}>
       <div className="flex items-start gap-2">
@@ -75,7 +75,7 @@ export function ToolCard({
           </Link>
           <p className={clsx("text-sm text-muted", compact ? "truncate" : "mt-1 line-clamp-2")}>{description}</p>
         </div>
-        {favorite && <Star className="size-4 shrink-0 fill-accent text-accent" aria-label="Saved" />}
+        {favorite && <Star className="size-4 shrink-0 fill-accent text-accent" aria-label={favoriteLabel} />}
       </div>
     </div>
   );
@@ -132,9 +132,9 @@ export function NavItem({
   );
 }
 
-export function Breadcrumb({ items }: { items: { href?: string; label: string }[] }) {
+export function Breadcrumb({ items, label = "Breadcrumb" }: { items: { href?: string; label: string }[]; label?: string }) {
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={label}>
       <ol className="flex flex-wrap items-center gap-1.5 text-sm">
         {items.map((it, i) => {
           const last = i === items.length - 1;

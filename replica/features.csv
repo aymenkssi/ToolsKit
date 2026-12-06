@@ -45,7 +45,7 @@ Starter tool: Regex Tester,tools-developer,should,yes,yes,runs in a worker with 
 Starter tool: QR Code Generator,tools-utilities,should,yes,yes,generator archetype S06c
 Starter tool: Password Generator,tools-security,should,yes,yes,"Web Crypto, no modulo bias"
 Starter tool: Word and character counter,tools-text,should,yes,yes,Intl.Segmenter
-Second language with locale routes,i18n,could,yes,no,original has zh-TW
+Second language with locale routes,i18n,could,yes,yes,"English at /, French under /fr/; French browsers land on /fr/ once; switch in the top bar; 788 strings, hreflang; i18n.test.ts fails on any missing French string"
 Privacy-respecting analytics with opt-out,analytics,could,yes,no,or none at all
 Studio archetype: Photo Editor,tools-images,could,yes,no,its own M
 Studio archetype: PDF Editor fill sign redact,tools-pdf,could,yes,no,its own M

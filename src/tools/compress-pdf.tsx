@@ -13,6 +13,7 @@ import { baseName, downloadBlob } from "@/lib/output";
 import { publishOutput } from "@/lib/outbox";
 import { loadPdfJs, rasterize, type PageImage } from "@/lib/pdf-raster";
 import type { WorkerError } from "@/lib/worker-client";
+import { useT } from "@/lib/i18n/client";
 
 type Mode = "light" | "strong";
 type Level = "small" | "balanced" | "sharp";
@@ -23,6 +24,7 @@ const LEVELS: Record<Level, { dpi: number; quality: number }> = {
 };
 
 export default function CompressPdf() {
+  const tr = useT();
   const toast = useToast();
   const { client, pdf, reading, error, setError, open, sample, reset } = usePdfFile("compress-pdf");
   const [mode, setMode] = useState<Mode>("light");
@@ -67,7 +69,7 @@ export default function CompressPdf() {
     } catch (e) {
       if ((e as DOMException).name === "AbortError" || (e as WorkerError).code === "cancelled") return;
       const msg = (e as WorkerError).message ?? String(e);
-      setError(/password/i.test(msg) ? "This PDF is password-protected. Remove the password first." : msg || "This PDF couldn't be compressed.");
+      setError(/password/i.test(msg) ? tr("This PDF is password-protected. Remove the password first.") : msg || tr("This PDF couldn't be compressed."));
     } finally {
       abort.current = null;
       setBusy(false);
@@ -84,9 +86,9 @@ export default function CompressPdf() {
   if (reading) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-border px-6 py-16 text-sm text-secondary">
-        <p>Reading the PDF…</p>
+        <p>{tr("Reading the PDF…")}</p>
         <div className="w-48">
-          <ProgressBar label="Reading the PDF" />
+          <ProgressBar label={tr("Reading the PDF")} />
         </div>
       </div>
     );
@@ -96,12 +98,12 @@ export default function CompressPdf() {
     return (
       <div className="flex flex-col gap-3">
         <DropZone
-          title="Drop a PDF to make it smaller"
+          title={tr("Drop a PDF to make it smaller")}
           accept={[".pdf", "application/pdf"]}
-          acceptLabel="One PDF · up to 200 MB"
+          acceptLabel={tr("One PDF · up to 200 MB")}
           onFiles={(f) => void open(f[0])}
-          onSample={() => void sample(3, "Sample report")}
-          sampleLabel="Try a sample PDF"
+          onSample={() => void sample(3, tr("Sample report"))}
+          sampleLabel={tr("Try a sample PDF")}
         />
         {error && <StatusBar tone="error">{error}</StatusBar>}
       </div>
@@ -115,71 +117,68 @@ export default function CompressPdf() {
     <div className="flex flex-col gap-5">
       <PdfSummary name={pdf.file.name} size={pdf.file.size} pages={pdf.pages} />
       <RadioCards<Mode>
-        legend="How to compress"
+        legend={tr("How to compress")}
         name="mode"
         value={mode}
         disabled={busy}
         onChange={(m) => { setMode(m); setResult(null); }}
         options={[
-          { value: "light", label: "Tidy", hint: "Keeps text sharp and selectable. Removes unused data. Best for documents made on a computer." },
-          { value: "strong", label: "Squeeze", hint: "Turns each page into a photo. Much smaller for scans, but text can no longer be selected." },
+          { value: "light", label: tr("Tidy"), hint: tr("Keeps text sharp and selectable. Removes unused data. Best for documents made on a computer.") },
+          { value: "strong", label: tr("Squeeze"), hint: tr("Turns each page into a photo. Much smaller for scans, but text can no longer be selected.") },
         ]}
       />
       {mode === "strong" && (
         <RadioCards<Level>
-          legend="Image quality"
+          legend={tr("Image quality")}
           name="level"
           value={level}
           columns={3}
           disabled={busy}
           onChange={(l) => { setLevel(l); setResult(null); }}
           options={[
-            { value: "small", label: "Smallest", hint: "96 dpi, fine on screen" },
-            { value: "balanced", label: "Balanced", hint: "120 dpi" },
-            { value: "sharp", label: "Sharper", hint: "150 dpi, better for print" },
+            { value: "small", label: tr("Smallest"), hint: "96 dpi, fine on screen" },
+            { value: "balanced", label: tr("Balanced"), hint: "120 dpi" },
+            { value: "sharp", label: tr("Sharper"), hint: "150 dpi, better for print" },
           ]}
         />
       )}
 
-      {busy && <ProgressBar value={progress} label="Compressing" />}
+      {busy && <ProgressBar value={progress} label={tr("Compressing")} />}
       {error && <StatusBar tone="error">{error}</StatusBar>}
       {result && smaller && (
         <StatusBar tone="success">
           <span className="inline-flex flex-wrap items-center gap-2">
-            {formatBytes(pdf.file.size)} → {formatBytes(result.blob.size)} <Badge tone="success">−{Math.round(saved * 100)}%</Badge>
+            {formatBytes(pdf.file.size, tr.locale)} → {formatBytes(result.blob.size, tr.locale)} <Badge tone="success">−{Math.round(saved * 100)}%</Badge>
           </span>
         </StatusBar>
       )}
       {result && !smaller && (
         <StatusBar tone="error">
-          This PDF is already compact: the new file is {formatBytes(result.blob.size)}, not smaller than your original. {mode === "light" ? "Try Squeeze." : "Keep your original."}
+          {tr("This PDF is already compact: the new file is {size}, not smaller than your original.", { size: formatBytes(result.blob.size, tr.locale) })}{" "}{mode === "light" ? tr("Try Squeeze.") : tr("Keep your original.")}
         </StatusBar>
       )}
 
       <div className="flex flex-wrap gap-2">
         {busy ? (
           <Button variant="secondary" icon={<Square className="size-4" aria-hidden="true" />} onClick={stop}>
-            Stop
-          </Button>
+            {tr("Stop")}</Button>
         ) : smaller && result ? (
           <Button
             variant="primary"
             icon={<Download className="size-4" aria-hidden="true" />}
             onClick={() => {
               downloadBlob(result.blob, result.name);
-              toast("Compressed PDF downloaded");
+              toast(tr("Compressed PDF downloaded"));
             }}
           >
-            Download {formatBytes(result.blob.size)}
+            {tr("Download {name}", { name: formatBytes(result.blob.size, tr.locale) })}
           </Button>
         ) : (
           <Button variant="primary" onClick={run} disabled={!!result}>
-            Compress
-          </Button>
+            {tr("Compress")}</Button>
         )}
         <Button variant="ghost" disabled={busy} icon={<RotateCcw className="size-4" aria-hidden="true" />} onClick={() => { setResult(null); reset(); }}>
-          Choose another PDF
-        </Button>
+          {tr("Choose another PDF")}</Button>
       </div>
     </div>
   );

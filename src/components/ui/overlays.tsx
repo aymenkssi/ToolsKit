@@ -7,24 +7,26 @@ import { Search, Star } from "lucide-react";
 import { useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "./button";
 import { CategoryDot, Kbd, type CategoryColor } from "./display";
+import { useT } from "@/lib/i18n/client";
 
 /** Shows ⌘K on Apple platforms and Ctrl K elsewhere, after mount (the server can't know). */
 export function ShortcutHint() {
+  const tr = useT();
   const mac = useSyncExternalStore(
     () => () => {},
     () => /Mac|iPhone|iPad/.test(navigator.platform),
     () => null,
   );
-  if (mac === null) return <Kbd className="invisible">⌘K</Kbd>;
-  return <Kbd>{mac ? "⌘K" : "Ctrl K"}</Kbd>;
+  if (mac === null) return <Kbd className="invisible">{tr("⌘K")}</Kbd>;
+  return <Kbd>{mac ? "⌘K" : tr("Ctrl K")}</Kbd>;
 }
 
 export function SearchTrigger({ variant = "field", onOpen }: { variant?: "field" | "button"; onOpen: () => void }) {
+  const tr = useT();
   if (variant === "button")
     return (
       <Button variant="secondary" size="sm" icon={<Search className="size-4" aria-hidden="true" />} onClick={onOpen}>
-        Search
-      </Button>
+        {tr("Search")}</Button>
     );
   return (
     <button
@@ -33,7 +35,7 @@ export function SearchTrigger({ variant = "field", onOpen }: { variant?: "field"
       className="flex h-10 w-full items-center gap-2 rounded-md border border-border-input bg-surface px-3 text-left text-sm text-muted transition-colors hover:border-border-strong"
     >
       <Search className="size-4" aria-hidden="true" />
-      <span className="flex-1">Search tools…</span>
+      <span className="flex-1">{tr("Search tools…")}</span>
       <ShortcutHint />
     </button>
   );
@@ -41,6 +43,7 @@ export function SearchTrigger({ variant = "field", onOpen }: { variant?: "field"
 
 const SaveIcon = Star;
 export function SaveToggle({ saved, onToggle }: { saved: boolean; onToggle: () => void }) {
+  const tr = useT();
   return (
     <Button
       variant="secondary"
@@ -49,7 +52,7 @@ export function SaveToggle({ saved, onToggle }: { saved: boolean; onToggle: () =
       onClick={onToggle}
       icon={<SaveIcon className={clsx("size-4", saved && "fill-accent text-accent")} aria-hidden="true" />}
     >
-      {saved ? "Saved" : "Save"}
+      {saved ? tr("Saved") : tr("Save")}
     </Button>
   );
 }
@@ -68,6 +71,7 @@ type PaletteProps = {
 
 /** Search palette shell. Real ranking (MiniSearch + synonyms) is plugged in at build time; this filters by substring. */
 export function CommandPalette({ open, onOpenChange, items, emptyItems = [], onPick, search }: PaletteProps) {
+  const tr = useT();
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const listId = useId();
@@ -107,7 +111,7 @@ export function CommandPalette({ open, onOpenChange, items, emptyItems = [], onP
           }}
           className="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface shadow-pop"
         >
-          <Dialog.Title className="sr-only">Search tools</Dialog.Title>
+          <Dialog.Title className="sr-only">{tr("Search tools")}</Dialog.Title>
           <div className="flex items-center gap-2 border-b border-border px-4">
             <Search className="size-5 text-muted" aria-hidden="true" />
             {/* No autoFocus: Radix focuses this first field after it records the opener. */}
@@ -116,8 +120,8 @@ export function CommandPalette({ open, onOpenChange, items, emptyItems = [], onP
               aria-expanded={results.length > 0}
               aria-controls={listId}
               aria-activedescendant={results[active] ? `${listId}-${active}` : undefined}
-              aria-label="Search tools"
-              placeholder="Search tools…"
+              aria-label={tr("Search tools")}
+              placeholder={tr("Search tools…")}
               value={q}
               onChange={(e) => {
                 setQ(e.target.value);
@@ -137,11 +141,11 @@ export function CommandPalette({ open, onOpenChange, items, emptyItems = [], onP
               }}
               className="h-14 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
             />
-            <Kbd>Esc</Kbd>
+            <Kbd>{tr("Esc")}</Kbd>
           </div>
           {results.length > 0 ? (
-            <ul id={listId} role="listbox" aria-label={q ? "Results" : "Suggested tools"} className="max-h-[50vh] overflow-y-auto p-2">
-              {!q && <li role="presentation" className="px-3 pb-1 pt-2 text-xs font-semibold text-muted">Suggested</li>}
+            <ul id={listId} role="listbox" aria-label={q ? tr("Results") : tr("Suggested tools")} className="max-h-[50vh] overflow-y-auto p-2">
+              {!q && <li role="presentation" className="px-3 pb-1 pt-2 text-xs font-semibold text-muted">{tr("Suggested")}</li>}
               {results.map((r, i) => (
                 <li
                   key={r.slug}
@@ -160,13 +164,13 @@ export function CommandPalette({ open, onOpenChange, items, emptyItems = [], onP
             </ul>
           ) : (
             <div className="px-5 py-8 text-center text-sm text-muted">
-              No tool matches “{q}”. <Link className="font-semibold text-accent underline" href="/contact/">Ask for it</Link>
+              {tr("No tool matches “{q}”.", { q })} <Link className="font-semibold text-accent underline" href="/contact/">{tr("Ask for it")}</Link>
             </div>
           )}
           <div className="flex items-center gap-4 border-t border-border bg-surface-2 px-4 py-2 text-xs text-muted">
-            <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> move</span>
-            <span className="flex items-center gap-1"><Kbd>Enter</Kbd> open</span>
-            <span className="flex items-center gap-1"><Kbd>Esc</Kbd> close</span>
+            <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> {tr("move")}</span>
+            <span className="flex items-center gap-1"><Kbd>{tr("Enter")}</Kbd> {tr("open")}</span>
+            <span className="flex items-center gap-1"><Kbd>{tr("Esc")}</Kbd> {tr("close")}</span>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
@@ -184,6 +188,7 @@ type ConfirmProps = {
 };
 
 export function ConfirmDialog({ trigger, title, body, confirmLabel, danger, onConfirm }: ConfirmProps) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -204,8 +209,7 @@ export function ConfirmDialog({ trigger, title, body, confirmLabel, danger, onCo
           <div className="mt-6 flex justify-end gap-2">
             <Dialog.Close asChild>
               <Button variant="secondary" data-confirm-cancel>
-                Cancel
-              </Button>
+                {tr("Cancel")}</Button>
             </Dialog.Close>
             <Button
               variant={danger ? "danger" : "primary"}

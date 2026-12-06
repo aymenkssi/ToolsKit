@@ -10,6 +10,7 @@ import { useIncoming } from "@/lib/incoming";
 import { publishOutput } from "@/lib/outbox";
 import { copyText, downloadBlob } from "@/lib/output";
 import { locateJsonError } from "@/lib/json-locate";
+import { useT } from "@/lib/i18n/client";
 
 const EXAMPLE = `{"shop":"Corner Bakery","open":true,"hours":{"mon":"7-15","sat":"8-13"},"items":[{"name":"Sourdough","price":5.5},{"name":"Rye","price":4.75,"tags":["seeded","dark"]}]}`;
 
@@ -32,6 +33,7 @@ export function formatJson(input: string, mode: Mode): FormatResult {
 }
 
 export default function JsonFormatter() {
+  const tr = useT();
   const toast = useToast();
   const [input, setInput] = useState(EXAMPLE);
   const [mode, setMode] = useState<Mode>("2");
@@ -54,20 +56,19 @@ export default function JsonFormatter() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-full sm:w-64">
-          <Field label="Layout">
+          <Field label={tr("Layout")}>
             {({ id }) => (
               <Select id={id} value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
-                <option value="2">Indent with 2 spaces</option>
-                <option value="4">Indent with 4 spaces</option>
-                <option value="tab">Indent with tabs</option>
-                <option value="min">Minify to one line</option>
+                <option value="2">{tr("Indent with 2 spaces")}</option>
+                <option value="4">{tr("Indent with 4 spaces")}</option>
+                <option value="tab">{tr("Indent with tabs")}</option>
+                <option value="min">{tr("Minify to one line")}</option>
               </Select>
             )}
           </Field>
         </div>
         <Button variant="secondary" icon={<FileUp className="size-4" aria-hidden="true" />} onClick={() => fileInput.current?.click()}>
-          Open file
-        </Button>
+          {tr("Open file")}</Button>
         <input
           ref={fileInput}
           type="file"
@@ -87,24 +88,22 @@ export default function JsonFormatter() {
             onClick={async () => {
               if (!result.ok) return;
               const ok = await copyText(result.output);
-              toast(ok ? "Copied to clipboard" : "Your browser blocked copying. Select the result and copy it.", ok ? "success" : "error");
+              toast(ok ? tr("Copied to clipboard") : tr("Your browser blocked copying. Select the result and copy it."), ok ? "success" : "error");
             }}
           >
-            Copy
-          </Button>
+            {tr("Copy")}</Button>
           <Button
             variant="secondary"
             disabled={!result.ok}
             icon={<Download className="size-4" aria-hidden="true" />}
             onClick={() => result.ok && downloadBlob(new Blob([result.output], { type: "application/json" }), "formatted.json")}
           >
-            Download
-          </Button>
+            {tr("Download")}</Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Field label="Your JSON">
+        <Field label={tr("Your JSON")}>
           {({ id }) => (
             <Textarea
               id={id}
@@ -113,23 +112,23 @@ export default function JsonFormatter() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               aria-invalid={!result.ok && input.trim() !== "" ? true : undefined}
-              placeholder='{"paste": "your JSON here"}'
+              placeholder={tr("{\"paste\": \"your JSON here\"}")}
             />
           )}
         </Field>
-        <Field label="Result">
-          {({ id }) => <Textarea id={id} mono rows={16} readOnly value={result.ok ? result.output : ""} placeholder="The tidy version shows up here." />}
+        <Field label={tr("Result")}>
+          {({ id }) => <Textarea id={id} mono rows={16} readOnly value={result.ok ? result.output : ""} placeholder={tr("The tidy version shows up here.")} />}
         </Field>
       </div>
 
       {result.ok ? (
         <StatusBar tone="success">
-          Valid JSON · {formatBytes(new Blob([result.output]).size)} · {lines} line{lines === 1 ? "" : "s"}
+          {tr(lines === 1 ? "Valid JSON · {size} · {n} line" : "Valid JSON · {size} · {n} lines", { size: formatBytes(new Blob([result.output]).size, tr.locale), n: lines })}
         </StatusBar>
       ) : input.trim() ? (
         <StatusBar tone="error">
-          {result.line ? `Line ${result.line}, column ${result.column}: ` : ""}
-          {result.message}
+          {result.line ? tr("Line {line}, column {column}: ", { line: result.line, column: result.column ?? "" }) : ""}
+          {tr(result.message)}
         </StatusBar>
       ) : (
         <StatusBar>{result.message}</StatusBar>

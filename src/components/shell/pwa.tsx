@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
+
 import { CloudOff, ShieldCheck } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui/display";
@@ -90,10 +92,11 @@ export function PwaSetup() {
 
 /** The top bar's trust badge, which says so when the connection is gone. */
 export function DeviceBadge() {
+  const t = useT();
   const online = useOnline();
   return online ? (
-    <Badge tone="success" icon={ShieldCheck}>On your device · nothing uploaded</Badge>
+    <Badge tone="success" icon={ShieldCheck}>{t("On your device · nothing uploaded")}</Badge>
   ) : (
-    <Badge tone="accent" icon={CloudOff}>Offline · tools still work</Badge>
+    <Badge tone="accent" icon={CloudOff}>{t("Offline · tools still work")}</Badge>
   );
 }

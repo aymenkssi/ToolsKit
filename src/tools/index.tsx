@@ -3,13 +3,15 @@
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 import { ProgressBar } from "@/components/ui/feedback";
+import { useT } from "@/lib/i18n/client";
 
 function Loading() {
+  const tr = useT();
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-border px-6 py-16 text-sm text-muted">
-      <p>Loading the tool on your device…</p>
+      <p>{tr("Loading the tool on your device…")}</p>
       <div className="w-48">
-        <ProgressBar label="Loading tool" />
+        <ProgressBar label={tr("Loading tool")} />
       </div>
     </div>
   );
@@ -34,7 +36,8 @@ const WORKBENCHES: Record<string, ComponentType> = {
 };
 
 export function Workbench({ slug }: { slug: string }) {
+  const tr = useT();
   const W = WORKBENCHES[slug];
-  if (!W) return <p className="text-sm text-muted">This tool isn&apos;t ready yet.</p>;
+  if (!W) return <p className="text-sm text-muted">{tr("This tool isn't ready yet.")}</p>;
   return <W />;
 }

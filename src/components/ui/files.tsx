@@ -5,6 +5,8 @@ import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, FileText, ShieldCheck, U
 import { useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Button, IconButton } from "./button";
 import { ProgressBar } from "./feedback";
+import { useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n";
 
 export type DropState = "idle" | "over" | "rejected" | "disabled";
 
@@ -31,8 +33,10 @@ function matches(file: File, accept: string[]) {
 }
 
 export function DropZone({
-  title, accept, acceptLabel, multiple, onFiles, onSample, sampleLabel = "Use a sample", disabled, extra, previewState,
+  title, accept, acceptLabel, multiple, onFiles, onSample, sampleLabel: sampleLabelProp, disabled, extra, previewState,
 }: DropZoneProps) {
+  const tr = useT();
+  const sampleLabel = sampleLabelProp ?? tr("Use a sample");
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<DropState>("idle");
   const [announce, setAnnounce] = useState("");
@@ -45,11 +49,11 @@ export function DropZone({
     const ok = files.filter((f) => matches(f, accept));
     if (!ok.length) {
       setState("rejected");
-      setAnnounce(`That file type isn't supported here. Use ${acceptLabel}.`);
+      setAnnounce(tr("That file type isn't supported here. Use {types}.", { types: acceptLabel }));
       return;
     }
     setState("idle");
-    setAnnounce(`${ok.length} file${ok.length > 1 ? "s" : ""} added${ok.length < files.length ? `, ${files.length - ok.length} skipped` : ""}.`);
+    setAnnounce(tr(ok.length > 1 ? "{n} files added" : "{n} file added", { n: ok.length }) + (ok.length < files.length ? tr(", {n} skipped", { n: files.length - ok.length }) : "") + ".");
     onFiles(multiple ? ok : ok.slice(0, 1));
   }
 
@@ -84,14 +88,14 @@ export function DropZone({
         <Upload className="size-7 text-accent" aria-hidden="true" />
       )}
       <p className="text-lg font-semibold">
-        {shown === "over" ? "Drop to open" : shown === "rejected" ? "That file type isn't supported here" : title}
+        {shown === "over" ? tr("Drop to open") : shown === "rejected" ? tr("That file type isn't supported here") : title}
       </p>
       <p id={hintId} className="font-mono text-xs tracking-wide text-muted">
         {acceptLabel}
       </p>
       <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
         <Button variant="primary" onClick={() => input.current?.click()} disabled={shown === "disabled"} aria-describedby={hintId}>
-          {multiple ? "Choose files" : "Choose file"}
+          {multiple ? tr("Choose files") : tr("Choose file")}
         </Button>
         {onSample && (
           <Button variant="secondary" onClick={onSample} disabled={shown === "disabled"}>
@@ -102,8 +106,7 @@ export function DropZone({
       </div>
       <p className="flex items-center gap-1.5 text-sm font-medium text-success">
         <ShieldCheck className="size-4" aria-hidden="true" />
-        Runs on your device · 0 bytes sent
-      </p>
+        {tr("Runs on your device · 0 bytes sent")}</p>
       <input
         ref={input}
         type="file"
@@ -124,11 +127,14 @@ export function DropZone({
 
 export type FileRowStatus = "ready" | "working" | "done" | "error";
 
-export function formatBytes(n: number) {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
-  return `${(n / 1024 ** 3).toFixed(2)} GB`;
+export function formatBytes(n: number, locale: Locale = "en") {
+  const fr = locale === "fr";
+  const [b, k, m, g] = fr ? ["o", "Ko", "Mo", "Go"] : ["B", "KB", "MB", "GB"];
+  const num = (x: number, d: number) => (fr ? x.toFixed(d).replace(".", ",") : x.toFixed(d));
+  if (n < 1024) return `${n} ${b}`;
+  if (n < 1024 ** 2) return `${num(n / 1024, 1)} ${k}`;
+  if (n < 1024 ** 3) return `${num(n / 1024 ** 2, 1)} ${m}`;
+  return `${num(n / 1024 ** 3, 2)} ${g}`;
 }
 
 function middleTruncate(name: string, max = 42) {
@@ -151,6 +157,7 @@ type FileRowProps = {
 };
 
 export function FileRow({ name, size, meta, status, progress, error, index, total, onMove, onRemove }: FileRowProps) {
+  const tr = useT();
   return (
     <li className={clsx("flex items-center gap-3 rounded-md border bg-surface px-3 py-2", status === "error" ? "border-danger" : "border-border")}>
       <span className="w-5 text-right font-mono text-xs text-muted tabular-nums" aria-hidden="true">
@@ -162,31 +169,31 @@ export function FileRow({ name, size, meta, status, progress, error, index, tota
           {middleTruncate(name)}
         </p>
         <p className="text-xs text-muted">
-          {formatBytes(size)}
+          {formatBytes(size, tr.locale)}
           {meta && ` · ${meta}`}
         </p>
         {status === "working" && (
           <div className="mt-1.5">
-            <ProgressBar value={progress} label={`Processing ${name}`} />
+            <ProgressBar value={progress} label={tr("Processing {name}", { name })} />
           </div>
         )}
         {status === "error" && error && <p className="mt-1 text-xs font-medium text-danger">{error}</p>}
       </div>
-      {status === "done" && <CheckCircle2 className="size-5 text-success" aria-label="Done" />}
-      {status === "error" && <AlertCircle className="size-5 text-danger" aria-label="Failed" />}
+      {status === "done" && <CheckCircle2 className="size-5 text-success" aria-label={tr("Done")} />}
+      {status === "error" && <AlertCircle className="size-5 text-danger" aria-label={tr("Failed")} />}
       <div className="flex items-center">
         {onMove && (
           <>
-            <IconButton size="sm" aria-label={`Move ${name} up`} disabled={index === 0} onClick={() => onMove(-1)}>
+            <IconButton size="sm" aria-label={tr("Move {name} up", { name })} disabled={index === 0} onClick={() => onMove(-1)}>
               <ArrowUp className="size-4" aria-hidden="true" />
             </IconButton>
-            <IconButton size="sm" aria-label={`Move ${name} down`} disabled={index === total - 1} onClick={() => onMove(1)}>
+            <IconButton size="sm" aria-label={tr("Move {name} down", { name })} disabled={index === total - 1} onClick={() => onMove(1)}>
               <ArrowDown className="size-4" aria-hidden="true" />
             </IconButton>
           </>
         )}
         {onRemove && (
-          <IconButton size="sm" aria-label={`Remove ${name}`} onClick={onRemove}>
+          <IconButton size="sm" aria-label={tr("Remove {name}", { name })} onClick={onRemove}>
             <X className="size-4" aria-hidden="true" />
           </IconButton>
         )}

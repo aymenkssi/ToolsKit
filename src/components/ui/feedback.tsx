@@ -3,6 +3,7 @@
 import { clsx } from "clsx";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useT } from "@/lib/i18n/client";
 
 export function Spinner({ className }: { className?: string }) {
   return (
@@ -45,6 +46,7 @@ export function ProgressBar({ value, label }: { value?: number; label: string })
 type StatusTone = "neutral" | "success" | "error";
 
 export function StatusBar({ tone = "neutral", children }: { tone?: StatusTone; children: ReactNode }) {
+  const tr = useT();
   const Icon = tone === "success" ? CheckCircle2 : tone === "error" ? AlertCircle : Info;
   return (
     <div
@@ -57,7 +59,7 @@ export function StatusBar({ tone = "neutral", children }: { tone?: StatusTone; c
       )}
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      <span>{children}</span>
+      <span>{typeof children === "string" ? tr(children) : children}</span>
     </div>
   );
 }
@@ -93,6 +95,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 function ToastItem({ toast, onDone }: { toast: Toast; onDone: () => void }) {
+  const tr = useT();
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     if (paused) return;
@@ -113,8 +116,8 @@ function ToastItem({ toast, onDone }: { toast: Toast; onDone: () => void }) {
         aria-hidden="true"
         className={clsx("size-4 shrink-0", toast.tone === "success" && "text-success", toast.tone === "error" && "text-danger", toast.tone === "info" && "text-accent")}
       />
-      <span className="text-text">{toast.message}</span>
-      <button type="button" onClick={onDone} aria-label="Dismiss" className="ml-1 rounded-sm p-1 text-muted hover:bg-surface-2 hover:text-text">
+      <span className="text-text">{tr(toast.message)}</span>
+      <button type="button" onClick={onDone} aria-label={tr("Dismiss")} className="ml-1 rounded-sm p-1 text-muted hover:bg-surface-2 hover:text-text">
         <X className="size-4" aria-hidden="true" />
       </button>
     </div>

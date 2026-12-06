@@ -12,7 +12,7 @@ import { ToastProvider } from "@/components/ui/feedback";
 import { CommandPalette, SearchTrigger, type PaletteItem } from "@/components/ui/overlays";
 import { activeCategories, categoryHref, getCategory, getTool, toolHref, toolsIn, TOOLS } from "@/lib/registry";
 import { isKnownPath } from "@/lib/paths";
-import { LOCALE_COOKIE, splitLocale, withLocale, type Locale } from "@/lib/i18n";
+import { LOCALE_COOKIE, msg, splitLocale, withLocale, type Locale } from "@/lib/i18n";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { searchTools, suggestedTools } from "@/lib/search";
 import { prefsStore, recentsStore, resolveTheme, setTheme } from "@/lib/stores";
@@ -24,10 +24,10 @@ export const useShell = () => useContext(ShellCtx);
 const toItem = (t: (typeof TOOLS)[number], tr: (s: string) => string): PaletteItem => ({ slug: t.slug, name: tr(t.name), description: tr(t.short), category: t.category });
 
 const FOOTER_LINKS = [
-  { href: "/about/", label: "About" },
-  { href: "/contact/", label: "Contact and tool requests" },
-  { href: "/privacy/", label: "Privacy" },
-  { href: "/settings/", label: "Settings" },
+  { href: "/about/", label: msg("About") },
+  { href: "/contact/", label: msg("Contact and tool requests") },
+  { href: "/privacy/", label: msg("Privacy") },
+  { href: "/settings/", label: msg("Settings") },
 ];
 
 /** The current path without its language prefix. */
@@ -43,7 +43,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const toolSlug = path.startsWith("/tools/") ? path.split("/")[2] : null;
   const toolCat = toolSlug ? getTool(toolSlug)?.category : null;
   return (
-    <nav aria-label="Main" className="flex flex-col gap-0.5" onClick={(e) => (e.target as HTMLElement).closest("a") && onNavigate?.()}>
+    <nav aria-label={t("Main")} className="flex flex-col gap-0.5" onClick={(e) => (e.target as HTMLElement).closest("a") && onNavigate?.()}>
       <NavItem href="/" label={t("Home")} active={path === "/"} />
       <NavItem href="/all-tools/" label={t("All tools")} count={TOOLS.length} active={is("/all-tools/")} />
       <NavItem href="/recent/" label={t("Recent")} active={is("/recent/")} />
@@ -106,13 +106,13 @@ function TopCrumbs() {
   } else if (parts[0]) {
     const c = getCategory(parts[0]);
     const names: Record<string, string> = {
-      "all-tools": "All tools", recent: "Recent", favorites: "Saved", settings: "Settings",
-      contact: "Contact", about: "About", privacy: "Privacy", terms: "Terms", design: "Design system",
+      "all-tools": msg("All tools"), recent: msg("Recent"), favorites: msg("Saved"), settings: msg("Settings"),
+      contact: msg("Contact"), about: msg("About"), privacy: msg("Privacy"), terms: msg("Terms"), design: msg("Design system"),
     };
     items.push({ label: t(c?.title ?? names[parts[0]] ?? "Not found") });
   }
   if (items.length === 1) return <span className="text-sm font-semibold">Atelino</span>;
-  return <Breadcrumb items={items} />;
+  return <Breadcrumb items={items} label={t("Breadcrumb")} />;
 }
 
 function subscribeTheme(cb: () => void) {
