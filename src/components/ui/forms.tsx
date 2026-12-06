@@ -94,3 +94,45 @@ export function Slider({ label, format = String, value, min = 0, max = 100, clas
     </div>
   );
 }
+
+type Option<T extends string> = { value: T; label: string; hint?: string };
+
+/** A set of radio buttons drawn as cards. Arrow keys move between options, as with any radio group. */
+export function RadioCards<T extends string>({
+  legend, name, value, options, onChange, columns = 2, disabled,
+}: { legend: string; name: string; value: T; options: Option<T>[]; onChange: (v: T) => void; columns?: 2 | 3 | 4; disabled?: boolean }) {
+  return (
+    <fieldset className="flex flex-col gap-1.5" disabled={disabled}>
+      <legend className="mb-1.5 text-sm font-semibold text-text">{legend}</legend>
+      <div className={clsx("grid grid-cols-1 gap-2", columns === 2 && "sm:grid-cols-2", columns === 3 && "sm:grid-cols-3", columns === 4 && "sm:grid-cols-2 lg:grid-cols-4")}>
+        {options.map((o) => (
+          <label
+            key={o.value}
+            className={clsx(
+              "flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2.5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50",
+              value === o.value ? "border-accent bg-accent-soft" : "border-border-input bg-surface hover:border-border-strong",
+            )}
+          >
+            <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="mt-1 accent-[var(--tk-accent)]" />
+            <span className="flex flex-col">
+              <span className="text-sm font-semibold text-text">{o.label}</span>
+              {o.hint && <span className="text-xs text-secondary">{o.hint}</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function Checkbox({ label, hint, className, ...rest }: Omit<ComponentProps<"input">, "type"> & { label: string; hint?: string }) {
+  return (
+    <label className={clsx("flex cursor-pointer items-start gap-2.5 text-sm", className)}>
+      <input type="checkbox" className="mt-0.5 size-4 accent-[var(--tk-accent)]" {...rest} />
+      <span className="flex flex-col">
+        <span className="font-semibold text-text">{label}</span>
+        {hint && <span className="text-xs text-muted">{hint}</span>}
+      </span>
+    </label>
+  );
+}

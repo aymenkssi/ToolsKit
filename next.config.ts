@@ -5,7 +5,8 @@ const isDev = process.env.NODE_ENV !== "production";
 // connect-src 'self' is the promise in code: tool pages cannot send data anywhere else.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // wasm-unsafe-eval lets workers compile WebAssembly (PDF image decoders); it does not allow eval().
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
