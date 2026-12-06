@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { StatusBar, useToast } from "@/components/ui/feedback";
 import { formatBytes } from "@/components/ui/files";
 import { Field, Select, Textarea } from "@/components/ui/forms";
-import { takeFor } from "@/lib/inbox";
+import { useIncoming } from "@/lib/incoming";
+import { publishOutput } from "@/lib/outbox";
 import { copyText, downloadBlob } from "@/lib/output";
 import { locateJsonError } from "@/lib/json-locate";
 
@@ -35,17 +36,17 @@ export default function JsonFormatter() {
   const [input, setInput] = useState(EXAMPLE);
   const [mode, setMode] = useState<Mode>("2");
   const fileInput = useRef<HTMLInputElement>(null);
-  const took = useRef(false);
   const deferred = useDeferredValue(input);
   const result = useMemo(() => formatJson(deferred, mode), [deferred, mode]);
 
+  useIncoming("json-formatter", ({ text, files }) => {
+    if (text) setInput(text);
+    else if (files[0]) void files[0].text().then(setInput);
+  });
+
   useEffect(() => {
-    if (took.current) return;
-    took.current = true;
-    const inbox = takeFor("json-formatter");
-    if (inbox?.text) setInput(inbox.text); // eslint-disable-line react-hooks/set-state-in-effect -- one-time intake from the previous page
-    else if (inbox?.files?.[0]) void inbox.files[0].text().then(setInput);
-  }, []);
+    publishOutput("json-formatter", result.ok ? { text: result.output } : null);
+  }, [result]);
 
   const lines = result.ok ? result.output.split("\n").length : 0;
 

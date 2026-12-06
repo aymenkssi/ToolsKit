@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LinkButton } from "@/components/ui/button";
-import { Accordion, Chip, InfoCard, SpecTable, ToolCard } from "@/components/ui/display";
+import { Accordion, InfoCard, SpecTable, ToolCard } from "@/components/ui/display";
 import { ToolActions } from "@/components/pages/tool-actions";
+import { ContinueIn } from "@/components/pages/continue-in";
 import { Workbench } from "@/tools";
 import { TOOLS, categoryHref, getCategory, getTool, toolHref } from "@/lib/registry";
 
@@ -37,16 +38,7 @@ export default async function ToolPage({ params }: PageProps<"/tools/[slug]">) {
 
       <section aria-label={`${tool.name} workspace`} className="rounded-xl border border-border bg-surface p-4 sm:p-6">
         <Workbench slug={tool.slug} />
-        {tool.continueIn.length > 0 && (
-          <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-            <span className="text-sm font-semibold text-secondary">Next:</span>
-            {tool.continueIn.map((c) => (
-              <Chip key={c.slug} href={toolHref(c.slug)}>
-                {c.label}
-              </Chip>
-            ))}
-          </div>
-        )}
+        <ContinueIn slug={tool.slug} targets={tool.continueIn} />
       </section>
 
       <InfoCard meta={`Updated ${new Date(tool.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} · runs in your browser`}>

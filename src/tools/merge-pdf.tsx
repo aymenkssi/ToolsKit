@@ -1,11 +1,12 @@
 "use client";
 
 import { Download, RotateCcw, Square } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ProgressBar, StatusBar, useToast } from "@/components/ui/feedback";
 import { DropZone, FileRow, formatBytes } from "@/components/ui/files";
-import { takeFor } from "@/lib/inbox";
+import { useIncoming } from "@/lib/incoming";
+import { publishOutput } from "@/lib/outbox";
 import { downloadBlob } from "@/lib/output";
 import { createWorkerClient, type WorkerError } from "@/lib/worker-client";
 
@@ -21,7 +22,6 @@ export default function MergePdf() {
   const [progress, setProgress] = useState<number | undefined>(undefined);
   const [result, setResult] = useState<{ blob: Blob; pages: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const took = useRef(false);
 
   // Load the worker up front so the tool keeps working if the connection drops.
   useEffect(() => {
@@ -46,13 +46,16 @@ export default function MergePdf() {
     }
   }
 
-  // Files handed over from the home page drop zone.
+  // Files handed over from the home page or another tool.
+  useIncoming("merge-pdf", ({ files }) => {
+    const pdfs = files.filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+    if (pdfs.length) void add(pdfs);
+  });
+
+  // Offer the merged file to the "Next" row.
   useEffect(() => {
-    if (took.current) return;
-    took.current = true;
-    const inbox = takeFor("merge-pdf");
-    if (inbox?.files?.length) void add(inbox.files); // eslint-disable-line react-hooks/set-state-in-effect -- one-time intake from the previous page
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    publishOutput("merge-pdf", result ? { files: [new File([result.blob], "merged.pdf", { type: "application/pdf" })] } : null);
+  }, [result]);
 
   async function loadSamples() {
     const make = (pages: number, title: string) =>
