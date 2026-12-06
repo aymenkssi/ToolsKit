@@ -51,6 +51,8 @@ Chosen by the owner on 2026-12-07: **the same setup as Waselni**, on your own se
 
 ## Host
 
+Step-by-step manual for the owner, in French: **`DEPLOIEMENT.md`** at the repo root (checks, DNS, `.env`, build, verification, Brevo, backups with `scripts/backup-mongo.sh`, updates and rollback, troubleshooting, Docker/Traefik annexes).
+
 Your server, the one that runs Waselni. It already has Traefik on the external Docker network `web`, with the `websecure` entrypoint and the `letsencrypt` certificate resolver; `docker-compose.yml` uses those same names. Steps for you:
 
 1. On the server: `git clone` the repo (branch `claude/practical-brahmagupta-gnz873`, or `main` once merged) into its own folder, next to Waselni's.

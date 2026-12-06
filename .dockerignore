@@ -12,3 +12,4 @@ coverage
 public/vendor
 replica/*
 !replica/design
+backups

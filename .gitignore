@@ -47,3 +47,6 @@ next-env.d.ts
 
 # copied from node_modules at build time
 /public/vendor/
+
+# MongoDB backups made on the server (scripts/backup-mongo.sh)
+/backups/
