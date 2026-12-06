@@ -1,6 +1,6 @@
 // Admin sign-in with the single password set in ADMIN_PASSWORD.
 import { NextResponse, type NextRequest } from "next/server";
-import { adminConfigured, makeSession, passwordMatches, SESSION_COOKIE, SESSION_HOURS, sessionValid } from "@/lib/server/crypto";
+import { adminConfigured, makeSession, passwordMatches, secureCookies, SESSION_COOKIE, SESSION_HOURS, sessionValid } from "@/lib/server/crypto";
 import { sameOrigin } from "@/lib/server/admin";
 
 const WINDOW_MS = 15 * 60_000;
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   res.cookies.set(SESSION_COOKIE, makeSession(), {
     httpOnly: true,
     sameSite: "strict",
-    secure: req.nextUrl.protocol === "https:",
+    secure: secureCookies(),
     path: "/",
     maxAge: SESSION_HOURS * 3600,
   });

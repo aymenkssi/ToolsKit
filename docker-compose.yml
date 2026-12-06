@@ -1,0 +1,68 @@
+# Atelino on your own server, the same way as Waselni: MongoDB in a container on a
+# private network, the app behind the Traefik that already runs there (network "web",
+# entrypoint "websecure", certificate resolver "letsencrypt").
+#
+#   cp .env.example .env      # then fill it in; .env is never committed
+#   docker compose up -d --build
+#
+# Every secret comes from .env. Nothing secret is written in this file.
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: atelino-mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?set MONGO_ROOT_USER in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
+    volumes:
+      - atelino_mongo:/data/db
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      args:
+        SITE_URL: ${SITE_URL:-https://atelino.fr}
+    container_name: atelino-app
+    restart: always
+    env_file:
+      - .env
+    environment:
+      # Built from the two values above. Use letters and digits only in the password
+      # (openssl rand -hex 24), since it goes inside a connection string.
+      MONGODB_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/?authSource=admin
+      MONGODB_DB: atelino
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - internal
+      - web
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.atelino.rule=Host(`atelino.fr`) || Host(`www.atelino.fr`)
+      - traefik.http.routers.atelino.entrypoints=websecure
+      - traefik.http.routers.atelino.tls.certresolver=letsencrypt
+      # One canonical address: www.atelino.fr -> atelino.fr (permanent).
+      - traefik.http.middlewares.atelino-www-redirect.redirectregex.regex=^https?://www\.atelino\.fr/(.*)
+      - traefik.http.middlewares.atelino-www-redirect.redirectregex.replacement=https://atelino.fr/$${1}
+      - traefik.http.middlewares.atelino-www-redirect.redirectregex.permanent=true
+      - traefik.http.routers.atelino.middlewares=atelino-www-redirect
+      - traefik.http.services.atelino.loadbalancer.server.port=3000
+
+volumes:
+  atelino_mongo:
+
+networks:
+  web:
+    external: true
+  internal:
+    driver: bridge

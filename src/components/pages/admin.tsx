@@ -1,6 +1,7 @@
 "use client";
 
-import { CheckCircle2, Eye, LogOut, Mail, MousePointerClick, TriangleAlert } from "lucide-react";
+import * as Tabs from "@radix-ui/react-tabs";
+import { BarChart3, CheckCircle2, Eye, LogOut, Mail, MousePointerClick, Settings2, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/display";
@@ -20,6 +21,7 @@ type SettingsView = {
   brevoKey: KeyInfo;
   statsEnabled: boolean;
   updatedAt: string | null;
+  security: { sessionHours: number; secureCookie: boolean };
 };
 type Row = { key: string; count: number };
 type Stats = {
@@ -75,30 +77,137 @@ export function AdminPanel() {
   if (phase === "not-configured") return <NotConfigured />;
   if (phase === "unavailable") return <StatusBar tone="error">{tr(ERRORS["store-unavailable"])}</StatusBar>;
   if (phase === "signed-out") return <SignIn onDone={load} />;
+  const signOut = async () => {
+    await api("/api/admin/logout/", { method: "POST" });
+    setPhase("signed-out");
+  };
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm text-muted">
-          {settings!.storage === "mongodb" ? tr("Saved in MongoDB.") : ""}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<LogOut className="size-4" aria-hidden="true" />}
-          onClick={async () => {
-            await api("/api/admin/logout/", { method: "POST" });
-            setPhase("signed-out");
-          }}
-        >
-          {tr("Sign out")}
-        </Button>
-      </div>
+    <div className="flex flex-col gap-6">
       {settings!.storage === "memory" && (
         <StatusBar tone="error">{tr("No database is set (MONGODB_URI), so settings and counts are kept in memory and lost when the server restarts.")}</StatusBar>
       )}
-      <MailSettings settings={settings!} onSaved={setSettings} />
-      <StatsSection settings={settings!} onSaved={setSettings} />
+      <AdminTabs settings={settings!} onSaved={setSettings} onSignOut={signOut} />
     </div>
+  );
+}
+
+const TABS = [
+  { id: "stats", label: msg("Statistics"), icon: BarChart3 },
+  { id: "emails", label: msg("Emails"), icon: Mail },
+  { id: "settings", label: msg("Settings"), icon: Settings2 },
+  { id: "security", label: msg("Security"), icon: ShieldCheck },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+/** One page, one tab per job. The open tab is kept in the address (#emails) so a reload or a link lands on it. */
+function AdminTabs({ settings, onSaved, onSignOut }: { settings: SettingsView; onSaved: (s: SettingsView) => void; onSignOut: () => void }) {
+  const tr = useT();
+  const [tab, setTab] = useState<TabId>("stats");
+  useEffect(() => {
+    const fromHash = location.hash.slice(1);
+    if (TABS.some((t) => t.id === fromHash)) setTab(fromHash as TabId); // eslint-disable-line react-hooks/set-state-in-effect -- reads the address once
+  }, []);
+  return (
+    <Tabs.Root
+      value={tab}
+      onValueChange={(v) => {
+        setTab(v as TabId);
+        history.replaceState(null, "", `#${v}`);
+      }}
+      className="flex flex-col gap-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs.List aria-label={tr("Admin sections")} className="flex flex-wrap gap-1 rounded-lg bg-surface-2 p-1">
+          {TABS.map((t) => (
+            <Tabs.Trigger
+              key={t.id}
+              value={t.id}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-secondary transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[state=active]:bg-surface data-[state=active]:text-text data-[state=active]:shadow-sm"
+            >
+              <t.icon className="size-4" aria-hidden="true" />
+              {tr(t.label)}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+        <Button variant="ghost" size="sm" icon={<LogOut className="size-4" aria-hidden="true" />} onClick={onSignOut}>
+          {tr("Sign out")}
+        </Button>
+      </div>
+      <Tabs.Content value="stats" className="focus-visible:outline-none">
+        <StatsSection enabled={settings.statsEnabled} />
+      </Tabs.Content>
+      <Tabs.Content value="emails" className="focus-visible:outline-none">
+        <MailSettings settings={settings} onSaved={onSaved} />
+      </Tabs.Content>
+      <Tabs.Content value="settings" className="focus-visible:outline-none">
+        <SiteSettings settings={settings} onSaved={onSaved} />
+      </Tabs.Content>
+      <Tabs.Content value="security" className="focus-visible:outline-none">
+        <SecurityPanel settings={settings} onSignOut={onSignOut} />
+      </Tabs.Content>
+    </Tabs.Root>
+  );
+}
+
+function SiteSettings({ settings, onSaved }: { settings: SettingsView; onSaved: (s: SettingsView) => void }) {
+  const tr = useT();
+  const toast = useToast();
+  async function toggle(on: boolean) {
+    const r = await api("/api/admin/settings/", { method: "PUT", body: JSON.stringify({ statsEnabled: on }) });
+    if (r.status === 200) {
+      onSaved(r.body);
+      toast(tr("Settings saved"));
+    } else toast(tr(ERRORS[r.body?.error] ?? msg("Saving failed. Try again.")), "error");
+  }
+  return (
+    <section aria-labelledby="site-settings" className="flex flex-col gap-4">
+      <h2 id="site-settings" className="text-xl">{tr("Settings")}</h2>
+      <Card className="flex flex-col gap-4 p-5">
+        <Checkbox
+          label={tr("Count visits and tool uses")}
+          hint={tr("Anonymous daily totals: no cookie, no IP address, no identifier. Visitors can switch it off in Settings.")}
+          checked={settings.statsEnabled}
+          onChange={(e) => void toggle(e.target.checked)}
+        />
+        {settings.updatedAt && (
+          <p className="text-sm text-muted">
+            {tr("Last change: {when}", { when: new Date(settings.updatedAt).toLocaleString(intlLocale(tr.locale), { dateStyle: "medium", timeStyle: "short" }) })}
+          </p>
+        )}
+      </Card>
+    </section>
+  );
+}
+
+function SecurityPanel({ settings, onSignOut }: { settings: SettingsView; onSignOut: () => void }) {
+  const tr = useT();
+  const rows: { ok: boolean; label: string; detail: string }[] = [
+    { ok: true, label: tr("Admin password"), detail: tr("Set with ADMIN_PASSWORD. Five wrong tries lock sign-in for 15 minutes.") },
+    { ok: true, label: tr("Sessions"), detail: tr("Signed with ADMIN_SECRET, last {h} hours, cookie only sent to this site.", { h: settings.security.sessionHours }) },
+    { ok: settings.security.secureCookie, label: tr("HTTPS-only cookie"), detail: settings.security.secureCookie ? tr("The session cookie is only sent over HTTPS.") : tr("SITE_URL doesn't start with https://, so the cookie may travel over plain HTTP.") },
+    { ok: settings.storage === "mongodb", label: tr("Database"), detail: settings.storage === "mongodb" ? tr("Connected to MongoDB.") : tr("No MONGODB_URI: settings are lost on restart.") },
+    { ok: settings.brevoKey?.source !== "unreadable", label: tr("Brevo key"), detail: settings.brevoKey?.source === "admin" ? tr("Stored encrypted (AES-256-GCM) with ADMIN_SECRET.") : settings.brevoKey?.source === "unreadable" ? tr("Saved but unreadable: ADMIN_SECRET changed.") : tr("Not stored here.") },
+  ];
+  return (
+    <section aria-labelledby="security" className="flex flex-col gap-4">
+      <h2 id="security" className="text-xl">{tr("Security")}</h2>
+      <Card className="p-5">
+        <ul className="flex flex-col divide-y divide-border">
+          {rows.map((r) => (
+            <li key={r.label} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+              {r.ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-label={tr("OK")} /> : <TriangleAlert className="mt-0.5 size-5 shrink-0 text-danger" aria-label={tr("Needs attention")} />}
+              <div>
+                <p className="font-semibold">{r.label}</p>
+                <p className="text-sm text-secondary">{r.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <div>
+        <Button variant="secondary" icon={<LogOut className="size-4" aria-hidden="true" />} onClick={onSignOut}>{tr("Sign out")}</Button>
+      </div>
+    </section>
   );
 }
 
@@ -251,7 +360,7 @@ function pageName(tr: T, path: string) {
 const DEVICE: Record<string, string> = { desktop: msg("Computer"), mobile: msg("Phone"), tablet: msg("Tablet") };
 const LANG: Record<string, string> = { en: msg("English"), fr: msg("French") };
 
-function StatsSection({ settings, onSaved }: { settings: SettingsView; onSaved: (s: SettingsView) => void }) {
+function StatsSection({ enabled }: { enabled: boolean }) {
   const tr = useT();
   const locale = useLocale();
   const [days, setDays] = useState(30);
@@ -268,15 +377,10 @@ function StatsSection({ settings, onSaved }: { settings: SettingsView; onSaved: 
     return () => { live = false; };
   }, [days]);
 
-  async function toggle(on: boolean) {
-    const r = await api("/api/admin/settings/", { method: "PUT", body: JSON.stringify({ statsEnabled: on }) });
-    if (r.status === 200) onSaved(r.body);
-  }
-
   return (
     <section aria-labelledby="stats" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="stats" className="text-xl">{tr("Usage")}</h2>
+        <h2 id="stats" className="text-xl">{tr("Statistics")}</h2>
         <Field label={tr("Period")} hideLabel>
           {({ id }) => (
             <Select id={id} className="w-40" value={days} onChange={(e) => setDays(Number(e.target.value))}>
@@ -287,12 +391,7 @@ function StatsSection({ settings, onSaved }: { settings: SettingsView; onSaved: 
           )}
         </Field>
       </div>
-      <Checkbox
-        label={tr("Count visits and tool uses")}
-        hint={tr("Anonymous daily totals: no cookie, no IP address, no identifier. Visitors can switch it off in Settings.")}
-        checked={settings.statsEnabled}
-        onChange={(e) => void toggle(e.target.checked)}
-      />
+      {!enabled && <StatusBar>{tr("Counting is switched off in the Settings tab, so these numbers don't grow.")}</StatusBar>}
       {failed && <StatusBar tone="error">{tr(ERRORS["store-unavailable"])}</StatusBar>}
       {stats && (
         <>

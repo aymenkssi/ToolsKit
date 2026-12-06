@@ -28,55 +28,55 @@ Date: 2026-12-06. Commit: the one that adds this file, on `claude/practical-brah
 
 ## Production
 
-- [ ] **Production database: MongoDB** (owner's choice, 2026-12-07). It holds the admin settings and the anonymous daily counters, nothing else. Steps for you:
-  1. In Vercel, Project, Storage (or Marketplace), add **MongoDB Atlas**; or create a free M0 cluster at mongodb.com/atlas, in an EU region (Paris or Frankfurt).
-  2. Atlas, Network Access: allow `0.0.0.0/0` (Vercel's addresses change), and keep the database user's password long and random.
-  3. Copy the connection string into `MONGODB_URI` on Vercel. The database `atelino` and its two collections (`settings`, `stats_days`) are created on first use.
-  Without `MONGODB_URI` the site still runs: the admin page warns that settings and counts are only kept in memory.
-- [ ] **Env vars set on the host.** Names match `.env.example`:
+Chosen by the owner on 2026-12-07: **the same setup as Waselni**, on your own server (VPS) with Docker Compose, behind the Traefik that already runs there. The files are in the repo: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`.
+
+- [ ] **Production database: MongoDB 7 in a container** (`mongodb` service in `docker-compose.yml`), on a private network the internet cannot reach, data in the `atelino_mongo` volume. It holds the admin settings and the anonymous daily counters, nothing else. The app gets `MONGODB_URI` from the compose file, built from `MONGO_ROOT_USER` and `MONGO_ROOT_PASSWORD`. The database `atelino` and its two collections (`settings`, `stats_days`) are created on first use.
+- [ ] **Secrets only in `.env` on the server**, never in a committed file (`.env*` is git-ignored and kept out of the Docker image). Names match `.env.example`:
 
   | name | value | when |
   | --- | --- | --- |
-  | `SITE_URL` | `https://atelino.fr` (or the domain you buy) | before the first production build |
-  | `BREVO_API_KEY` | from Brevo, SMTP & API, API keys | when you do email (you chose later) |
-  | `CONTACT_TO` | the inbox that receives messages | same |
-  | `CONTACT_FROM` | `Atelino <hello@atelino.fr>`, an address on the verified domain | same |
-
-  | `MONGODB_URI` | the Atlas connection string | before launch |
+  | `SITE_URL` | `https://atelino.fr` (also passed to the build; must start with https:// so the admin cookie is marked Secure) | before the first build |
   | `ADMIN_PASSWORD` | a long password only you know | before launch |
   | `ADMIN_SECRET` | 32+ random characters (`openssl rand -base64 48`); changing it signs you out and makes a Brevo key saved in the admin unreadable | before launch |
+  | `MONGO_ROOT_USER` | `atelino` | before launch |
+  | `MONGO_ROOT_PASSWORD` | letters and digits only, `openssl rand -hex 24` | before launch |
+  | `MONGODB_URI` | leave empty with Docker (the compose file sets it) | |
+  | `BREVO_API_KEY`, `CONTACT_TO`, `CONTACT_FROM` | optional: easier to enter in the admin page | when you do email |
 
-  The three Brevo values can now be entered in the admin page at `https://atelino.fr/admin/` instead (the key is stored encrypted with `ADMIN_SECRET`); values saved there win over the variables. Until a key, a recipient and a sender exist one way or the other, the contact form says "The contact form isn't set up yet." The admin page has a "Send a test email" button.
+  The three Brevo values can be entered in the admin page at `https://atelino.fr/admin/`, Emails tab (the key is stored encrypted with `ADMIN_SECRET`); values saved there win over the variables. Until a key, a recipient and a sender exist one way or the other, the contact form says "The contact form isn't set up yet." The Emails tab has a "Send a test email" button.
+- [ ] **Backups:** `docker exec atelino-mongodb mongodump --archive --gzip -u atelino -p … --authenticationDatabase admin > atelino-$(date +%F).gz`, from a cron job on the server. Losing it only loses counters and settings.
 - [x] **Stripe live:** not applicable. Free, no payments.
-- [x] **OAuth:** not applicable. No sign-in.
+- [x] **OAuth:** not applicable. No sign-in for visitors.
 - [ ] **Email sending domain verified in Brevo:** later, with the email step.
 
 ## Host
 
-Recommended: **Vercel** (Next.js 16 with the proxy, route handlers and partial prerendering work there without changes). Steps for you:
+Your server, the one that runs Waselni. It already has Traefik on the external Docker network `web`, with the `websecure` entrypoint and the `letsencrypt` certificate resolver; `docker-compose.yml` uses those same names. Steps for you:
 
-1. Sign in at vercel.com with GitHub. Choose Add New, Project, and import `aymenkssi/ToolsKit`.
-2. **Production branch:** this work is on `claude/practical-brahmagupta-gnz873`. Either merge it into `main` and deploy `main` (recommended: pull requests then get preview URLs), or point production at this branch for now.
-3. **Framework:** Next.js. Build command: `npm run build`, which already runs `tokens` and `vendor`. Node 20 or newer.
-4. Add `SITE_URL` under Settings, Environment Variables, Production. Deploy.
-5. Check the `*.vercel.app` URL. Then open DevTools and confirm:
-   - the Network tab shows nothing leaving for other sites while you use a tool;
-   - Application, Service Workers is active.
+1. On the server: `git clone` the repo (branch `claude/practical-brahmagupta-gnz873`, or `main` once merged) into its own folder, next to Waselni's.
+2. `cp .env.example .env`, then fill in the values above (`nano .env`). Check `chmod 600 .env`.
+3. `docker compose up -d --build`. The first build takes a few minutes. `docker compose ps` should show both containers healthy; `docker compose logs -f app` shows the server.
+4. Open `https://atelino.fr/`: Traefik asks Let's Encrypt for the certificate on the first visit, once the DNS below points at the server. Then `https://atelino.fr/admin/`, sign in, and check the Security tab.
+5. Updates: `git pull && docker compose up -d --build app`. The database is untouched.
 
-Netlify or Cloudflare Pages also run Next.js, but check their support for Next 16's proxy and partial prerendering first. Vercel is the low-risk choice.
+Notes:
+- The image runs `next start` as a non-root user on port 3000, only reachable through Traefik (no port is published). It is about 700 MB, mostly Next.js itself.
+- It does not use Next's "standalone" output on purpose: in Next 16.5 that server, bound to 0.0.0.0, treats the proxy's internal rewrites as external requests, and the English pages loop. Tested here on 2026-12-07.
+- No Docker daemon was available in the build environment, so the image itself was not built here. The same build and `next start` with production dependencies only were run and checked behind simulated Traefik headers.
+- Vercel remains possible (`MONGODB_URI` from MongoDB Atlas, EU region), but it is not the chosen path.
 
 ## Domain
 
-Chosen by the owner on 2026-12-06: **atelino.fr**. The AFNIC registry had no record of it that day, so it is likely free. Buy it at any registrar accredited for .fr. The holder must live in, or be a company in, the EU (or Iceland, Liechtenstein, Norway or Switzerland). Vercel issues the HTTPS certificate automatically.
+Chosen by the owner on 2026-12-06: **atelino.fr**. The AFNIC registry had no record of it that day, so it is likely free. Buy it at any registrar accredited for .fr. The holder must live in, or be a company in, the EU (or Iceland, Liechtenstein, Norway or Switzerland). Traefik gets the HTTPS certificate from Let's Encrypt automatically.
 
 | record | name | value |
 | --- | --- | --- |
-| A | @ | the apex IP Vercel shows in Project, Settings, Domains (copy it from there) |
-| CNAME | www | `cname.vercel-dns.com` (or the value Vercel shows) |
-| TXT | as Vercel asks | only if Vercel asks to verify the domain |
+| A | @ | your server's IPv4 address (the same one as Waselni) |
+| A | www | the same address |
+| AAAA | @ and www | the server's IPv6 address, only if the server has one |
 
-- **Canonical host:** `atelino.fr`, the apex. Add `www.atelino.fr` in Vercel too and set it to redirect to the apex (308).
-- **HTTPS:** automatic on Vercel. Check that the padlock appears and http:// redirects.
+- **Canonical host:** `atelino.fr`, the apex. `www.atelino.fr` is redirected to it (permanent) by the Traefik middleware in `docker-compose.yml`.
+- **HTTPS:** check that the padlock appears and that http:// redirects (your Traefik's `web` entrypoint should already redirect to `websecure`, as for Waselni).
 
 ### Email DNS (when you turn on contact email)
 
@@ -92,7 +92,7 @@ In Brevo, go to Senders, Domains & Dedicated IPs, add `atelino.fr` and choose Au
 ## Watch
 
 - [ ] **Error tracking.** No third-party tracker: the CSP blocks outside requests, and "no tracking" is a promise on the page.
-  - Use Vercel's runtime logs, which cover `/api/contact` and the proxy.
+  - Use `docker compose logs app`, which covers `/api/contact` and the proxy.
   - Use the Playwright suite against previews.
   - "Report a problem" (fix #8) is the user-facing channel.
 - [ ] **Uptime checks.** An external monitor (any uptime service; its checks don't touch the CSP) on:
@@ -111,7 +111,7 @@ No native app. The site is an installable PWA. Store builds would need a wrapper
 
 ## First week
 
-- Watch the Vercel logs for 5xx and unexpected 404s (old links).
+- Watch `docker compose logs app` for 5xx and unexpected 404s (old links).
 - When email is on, send one test message through /contact/ and check it isn't in spam. If it is, the DNS records above are incomplete.
 - Build fixes #8, #3 and #1 before the Show HN post (`launch/launch-plan.md`).
 - After each change: the e2e suite, then a preview deploy, then production.

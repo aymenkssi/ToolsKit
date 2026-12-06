@@ -5,7 +5,14 @@ import { adminConfigured, SESSION_COOKIE, sessionValid } from "./crypto";
 /** Changes must come from this site's own pages (the session cookie is SameSite=Strict too). */
 export function sameOrigin(req: NextRequest) {
   const origin = req.headers.get("origin");
-  return !!origin && origin === req.nextUrl.origin;
+  if (!origin) return false;
+  // Behind a reverse proxy (Traefik) the public host arrives in X-Forwarded-Host.
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
 }
 
 /** A response to send back when the request isn't from a signed-in admin, or null to go on. */

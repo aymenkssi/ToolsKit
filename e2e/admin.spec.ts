@@ -18,24 +18,38 @@ test.describe("ADM admin page", () => {
 
     await page.getByLabel("Admin password").fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Contact email (Brevo)" })).toBeVisible();
+    // Statistics is the first tab, with the visit made above.
+    await expect(page.getByRole("tab", { name: "Statistics" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText("No database is set")).toBeVisible();
+    const views = page.getByRole("table", { name: "Most viewed pages" });
+    await expect(views.getByRole("rowheader", { name: "Word Counter" })).toBeVisible();
+    await expectAccessible(page);
 
-    // Addresses only: a saved key would switch on the shared server's contact form
-    // under the contact tests running alongside. Saving the key is covered in admin.test.ts.
+    // Emails tab. Addresses only: a saved key would switch on the shared server's contact
+    // form under the contact tests running alongside. Saving the key is covered in admin.test.ts.
+    await page.getByRole("tab", { name: "Emails" }).click();
+    await expect(page).toHaveURL(/#emails$/);
+    await expect(page.getByRole("heading", { name: "Contact email (Brevo)" })).toBeVisible();
     await page.getByLabel("Send messages to").fill("owner@example.com");
     await page.getByLabel("Sender").fill("Atelino <hello@example.com>");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Settings saved").first()).toBeVisible();
     await expect(page.getByText("No key saved.")).toBeVisible();
+    await expectAccessible(page);
 
-    await expect(page.getByRole("heading", { name: "Usage" })).toBeVisible();
-    const views = page.getByRole("table", { name: "Most viewed pages" });
-    await expect(views.getByRole("rowheader", { name: "Word Counter" })).toBeVisible();
+    // The open tab survives a reload.
+    await page.reload();
+    await expect(page.getByRole("tab", { name: "Emails" })).toHaveAttribute("aria-selected", "true");
+
+    // Settings and Security tabs.
+    await page.getByRole("tab", { name: "Settings" }).click();
+    await expect(page.getByLabel("Count visits and tool uses")).toBeChecked();
+    await page.getByRole("tab", { name: "Security" }).click();
+    await expect(page.getByText("Five wrong tries lock sign-in")).toBeVisible();
     await expectAccessible(page);
 
     // Signing out ends the session.
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "Sign out" }).first().click();
     await expect(page.getByLabel("Admin password")).toBeVisible();
   });
 

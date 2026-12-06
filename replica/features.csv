@@ -75,3 +75,4 @@ Compress to a target size and batch with no file cap,tools-images,should,no,no,f
 Report a problem link on every tool,support,could,no,no,fixes.md #8; sends no file data
 Admin page: Brevo settings with encrypted key and test email,admin,should,no,yes,"/admin/, single password (ADMIN_PASSWORD), 12 h signed session, 5 tries per 15 min; settings in MongoDB, key AES-GCM with ADMIN_SECRET, never returned"
 Anonymous usage counters and admin dashboard,admin,should,no,yes,"daily totals by page, tool, language, device; no cookie, IP or identifier; visitor opt-out in Settings, DNT/GPC respected; 7/30/90-day view with chart and tables"
+Docker Compose deployment behind Traefik with MongoDB container,ops,should,no,yes,"same structure as the owner's other site: Dockerfile (next start, non-root), docker-compose.yml, secrets in .env only"

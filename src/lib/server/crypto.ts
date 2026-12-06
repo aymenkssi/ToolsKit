@@ -10,6 +10,9 @@ function secret() {
   return s.length >= 32 ? s : null;
 }
 
+/** Behind Traefik the app itself speaks plain HTTP, so trust the public address instead of the request. */
+export const secureCookies = () => (process.env.SITE_URL ?? "").startsWith("https://");
+
 /** The admin page works only once both variables are set, and the secret is long enough. */
 export function adminConfigured() {
   return !!process.env.ADMIN_PASSWORD && !!secret();

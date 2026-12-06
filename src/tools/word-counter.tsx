@@ -8,7 +8,7 @@ import { Field, Textarea } from "@/components/ui/forms";
 import { useIncoming } from "@/lib/incoming";
 import { textStats } from "@/lib/text-tools";
 import { useLocale, useT } from "@/lib/i18n/client";
-import { intlLocale, type Locale } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 function minutes(m: number) {
   if (m === 0) return "0 min";

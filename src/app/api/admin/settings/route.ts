@@ -2,7 +2,7 @@
 import type { NextRequest } from "next/server";
 import { parseAddress } from "@/lib/address";
 import { guard, noStore } from "@/lib/server/admin";
-import { decrypt, encrypt } from "@/lib/server/crypto";
+import { decrypt, encrypt, secureCookies, SESSION_HOURS } from "@/lib/server/crypto";
 import { forgetSettings, readSettings } from "@/lib/server/settings";
 import { getStore } from "@/lib/server/store";
 
@@ -21,6 +21,7 @@ async function view() {
     brevoKey: saved ? { source: "admin", hint: hint(saved) } : s.brevoKey ? { source: "unreadable" } : envKey ? { source: "env", hint: hint(envKey) } : null,
     statsEnabled: s.statsEnabled !== false,
     updatedAt: s.updatedAt ?? null,
+    security: { sessionHours: SESSION_HOURS, secureCookie: secureCookies() },
   };
 }
 
