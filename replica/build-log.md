@@ -12,21 +12,23 @@ other hosts, no sideways scroll at 390, 1280 or 1440px.
 | S03 | Search palette | 2026-12-06 | done | — | fuzzy matching needed 2 edits for swapped letters ("jsno") |
 | S04 | All tools | 2026-12-06 | done | — | — |
 | S05 | Category hub | 2026-12-06 | done | "Most used" only shows once a category has more than 3 tools | — |
-| S06a | Tool page: files | 2026-12-06 | done | drag to reorder; IndexedDB handoff between tools | real 404 for unknown slugs needed a proxy rewrite, because the page shell is sent before the slug is checked |
+| S06a | Tool page: files | 2026-12-06 | done | drag to reorder (arrow buttons only) | real 404 for unknown slugs needed a proxy rewrite, because the page shell is sent before the slug is checked |
 | S06b | Tool page: text | 2026-12-06 | done | — | Chrome's `JSON.parse` errors give no position, so I wrote an error locator |
-| S06c | Tool page: generator | — | not started | no generator tools yet (QR, password are should-haves) | — |
+| S06c | Tool page: generator | 2026-12-06 | done | — | QR PNG download: `fetch()` on a data URL is blocked by our own CSP, so it is decoded by hand |
 | S06d | Tool page: studio | — | not started | could-have | — |
 | S07 | Tool page content | 2026-12-06 | done | — | — |
 | S08 | Recent | 2026-12-06 | done | — | — |
 | S09 | Saved (favorites) | 2026-12-06 | done | — | — |
-| S10 | Settings | 2026-12-06 | done | — | — |
+| S10 | Settings | 2026-12-06 | done | — | install button only appears where the browser offers `beforeinstallprompt` (Chromium) |
 | S11 | Contact | 2026-12-06 | partial | email sending needs Resend env vars (`/replica-backend`) | — |
 | S12 | About, privacy, terms | 2026-12-06 | partial | privacy and terms are drafts that need review | — |
 | S13 | Guides | — | skip | their SEO content, out of scope | — |
-| S14 | Offline / install | — | not started | service worker and manifest (should-have) | — |
+| S14 | Offline / install | 2026-12-06 | done | — | Turbopack workers read their settings from their URL's query string; a cached response served for them must not carry another URL (see BUG-007) |
 | S15 | 404 | 2026-12-06 | done | — | — |
 
-Tools built: Merge PDF, Image Compressor, JSON Formatter.
+Tools built (14): Merge PDF, Compress PDF, Split PDF, Image Compressor,
+Image Converter, Image Resizer, Remove Metadata, JSON Formatter, CSV to JSON,
+JWT Decoder, Regex Tester, Word Counter, Password Generator, QR Code Maker.
 
 Checked flows: F01 (drop on home → Merge, downloads a 5-page PDF), F02 (paste
 JSON → formatter, prefilled), F03 (Ctrl K, "shrink" → Image Compressor, Enter
@@ -35,10 +37,26 @@ photo 3.3 MB → 349 KB WebP), F07 (trailing comma → "Line 2, column 12"), F09
 F10, F11. Merge by keyboard only: done. Not built: F08 (handoff), F12
 (offline), F13 (language).
 
-Unit tests: `npm test` (10 tests: JSON locator, registry links, file and text
-sniffing, search).
+Unit tests: `npm test` (34 tests: JSON locator, registry links, sniffing, search,
+page ranges, CSV, JWT, text stats, passwords, metadata stripping).
 
 Deviation from `architecture.md`: home → tool handoff keeps files in memory during
 client-side navigation (`src/lib/inbox.ts`) instead of IndexedDB. Files never
 touch storage, but a full reload drops them. The IndexedDB handoff is still
 needed for "Continue in" across tabs and is listed under F08.
+
+## Second pass (2026-12-06): gaps from `parity.md`
+
+| item | status | notes |
+| --- | --- | --- |
+| F08 hand-off | done | `src/lib/handoff.ts`: IndexedDB store `tk/handoff`, read once and deleted in the same transaction, expires after an hour, in-memory fallback. The "Next, with this result" row only appears once a tool has a result, and only for single files. |
+| Compress PDF | done | Tidy copies pages into a fresh file (drops unused objects and metadata). Squeeze renders pages with pdf.js and rebuilds the PDF from JPEGs. **Bigger than it looked**: pdf.js needs its fonts, CMaps and wasm decoders, copied from `node_modules` to `public/vendor/pdfjs/` at build (gitignored), and `'wasm-unsafe-eval'` in the CSP. |
+| Split PDF | done | ranges, fixed size, every page; several files come back as one zip (fflate, stored, not recompressed). |
+| Image Converter, Resizer, Remove Metadata | done | AVIF output is offered only where the browser can encode it (not Chromium today). Metadata is cut losslessly from JPEG, PNG and WebP; rotated photos are redrawn upright. |
+| CSV to JSON, JWT, Regex, Word Counter, Password, QR | done | the regex runs in a worker so a runaway pattern is stopped after 1.5 s. |
+| PWA | done | `/sw.js` is a route handler prerendered at build: it lists every page and every file in `.next/static` (64 files, 3.5 MB), so a tool never opened still works offline after the first visit. Hand-written, no Serwist (needs webpack). |
+| Contact email | not done | configuration only: `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM`. No key in this environment. |
+
+Deviation from `architecture.md`: the home page still hands files over in
+memory (fast, never stored). IndexedDB is used for tool-to-tool hand-off,
+where the plan put it.

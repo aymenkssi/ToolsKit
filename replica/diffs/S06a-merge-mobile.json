@@ -6,13 +6,13 @@
   },
   "clone": {
     "width": 390,
-    "height": 844
+    "height": 2804
   },
   "compared_at": {
     "width": 390,
     "height": 844
   },
-  "height_delta_pct": 0.0,
+  "height_delta_pct": 232.2,
   "score": 34.8,
   "verdict": "different",
   "regions": [
@@ -42,7 +42,7 @@
     }
   ],
   "files": {
-    "original": "replica/screens/pdf-merge-mobile.png",
-    "clone": "replica/clone-screens/S06a-mobile.png"
+    "original": "screens/pdf-merge-mobile.png",
+    "clone": "clone-screens/S06a-mobile.png"
   }
 }

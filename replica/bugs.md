@@ -10,8 +10,14 @@ test.
 | BUG-002 | S3 | Search palette loses keyboard focus on close | fixed in eb08ae3 |
 | BUG-003 | S3 | Unknown URLs sometimes answer 200 instead of 404 | fixed in 595fcfb |
 | BUG-004 | S3 | React hydration error on some 404 pages | fixed in 595fcfb |
+| BUG-005 | S2 | Image Resizer could download the previous size | fixed in e77a82f |
+| BUG-006 | S3 | Drop zone text fails contrast while a PDF is read | fixed in 3cf1c38 |
+| BUG-007 | S1 | Every tool breaks once the service worker takes over | fixed in 1cca524 |
+| BUG-008 | S3 | Hydration error on the offline page | fixed in 1cca524 |
+| BUG-009 | S3 | Several PDFs dropped on home offered single-file tools | fixed in a417b89 |
 
-Open: none. S1: none found.
+BUG-005 to BUG-009 were found by the new e2e specs and a scripted smoke run during
+the second build pass, before anything shipped. Open: none.
 
 ---
 
@@ -83,6 +89,65 @@ Evidence: failing tests F04-N1 and F04-N2 (console errors guard).
 Suspected cause: the server rendered the rewritten path (breadcrumb "Not found") while the browser saw /media/ (breadcrumb "Audio and video tools").
 Status: fixed in 595fcfb. The breadcrumb and the proxy share `isKnownPath`, which has unit tests.
 
+### BUG-005: Image Resizer could download the previous size
+
+- Severity: S2 (wrong output, silently)
+- Flow / case: IR-H1
+- Screen: S06a (Image Resizer)
+- Build: working tree before e77a82f  Browser / device: Chromium, 1280px
+
+Steps
+1. Open /tools/image-resizer/, press "Try a sample image" (1600 × 1000).
+2. Type 800 in Width and press Download straight away.
+
+Expected: an 800 × 500 PNG.
+Actual: a 1600 × 1000 PNG.
+Evidence: failing test `IR-H1 exact width keeps proportions` (Expected 800, Received 1600).
+Suspected cause: during the 250 ms debounce the last result was still marked ready.
+Status: fixed in e77a82f. Each result remembers the file and settings that made it; Download is only enabled for a result that matches what's on screen.
+
+### BUG-006: Drop zone text fails contrast while a PDF is read
+
+- Severity: S3
+- Flow / case: SP-H1 (intermittent)
+- Screen: S06a (Compress PDF, Split PDF)
+
+Steps: open /tools/split-pdf/, press "Try a 6-page sample", run axe at once.
+Expected: no violations. Actual: `color-contrast` on the drop zone's hint (2.62:1), because the zone was shown disabled at 50% opacity while the file was read.
+Status: fixed in 3cf1c38. A "Reading the PDF…" progress panel replaces the dimmed zone.
+
+### BUG-007: Every tool breaks once the service worker takes over
+
+- Severity: S1 (core flow blocked: no tool can process anything)
+- Flow / case: F12, smoke run
+- Screen: all S06
+
+Steps
+1. Open any page so the service worker installs.
+2. Open /tools/split-pdf/ and press the sample button.
+
+Expected: the sample loads. Actual: nothing happens; console shows `Missing worker bootstrap config`.
+Suspected cause: Turbopack's worker bootstrap reads its settings from its own URL's query string. The service worker matched the cached script ignoring the query and returned the cached response, whose URL had no query, so the worker started without its settings.
+Status: fixed in 1cca524 before it was ever committed. Cached hits are returned as a rebuilt Response with no URL of its own, so the worker keeps the requested URL. Covered by F12-H1 (a never-opened tool works offline).
+
+### BUG-008: Hydration error on the offline page
+
+- Severity: S3
+- Flow / case: F12-E1
+
+Steps: install, go offline, open a page that was never cached (/design/).
+Expected: the offline page, no errors. Actual: offline page shown with React error #418, because its HTML was served under the address /design/ and the breadcrumb disagreed.
+Status: fixed in 1cca524. The service worker redirects to /offline/ instead.
+
+### BUG-009: Several PDFs dropped on home offered single-file tools
+
+- Severity: S3
+- Flow / case: F01-H1
+
+Steps: choose two PDFs on the home page.
+Expected: Merge PDF opens with both. Actual: a picker offering Merge, Compress and Split, where the last two would only use one file.
+Status: fixed in a417b89. Several files only go to tools that take several.
+
 ---
 
 ## To check (not reproduced, or not testable here)
@@ -91,6 +156,7 @@ Status: fixed in 595fcfb. The breadcrumb and the proxy share `isKnownPath`, whic
 - **Safari**: WebP encoding through `OffscreenCanvas.convertToBlob` may not be supported. The tool shows "Your browser can't save WEBP files. Pick another format." Not tested here.
 - **Firefox**: module workers and `OffscreenCanvas` are supported in current versions, but not tested here.
 - **Memory near the 500 MB merge limit**: not tested.
-- **A tool never opened can't work offline** (no service worker yet). This is a known gap (F12 not built), not a bug.
+- **Service worker in Firefox and Safari**: not tested here. Precache is 3.5 MB plus pages on the first visit.
+- **AVIF and HEIC input** depend on the browser's decoder: Chromium opens AVIF; HEIC only in Safari.
 
 Test-side notes (not product bugs): Playwright drops files whose path contains an emoji, so F01-E3 passes the file as a buffer. Two selectors were ambiguous, because the drop zone repeats its message in a screen-reader live region and the theme button and select share the word "Theme".

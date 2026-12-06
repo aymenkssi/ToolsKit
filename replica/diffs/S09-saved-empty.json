@@ -6,22 +6,22 @@
   },
   "clone": {
     "width": 1280,
-    "height": 900
+    "height": 1201
   },
   "compared_at": {
     "width": 480,
     "height": 338
   },
-  "height_delta_pct": 0.0,
-  "score": 25.5,
+  "height_delta_pct": 33.1,
+  "score": 26.8,
   "verdict": "different",
   "regions": [
     {
-      "x": 0,
-      "y": 320,
-      "w": 1280,
-      "h": 580,
-      "cells": 36,
+      "x": 213,
+      "y": 533,
+      "w": 1066,
+      "h": 367,
+      "cells": 29,
       "where": "bottom centre"
     },
     {
@@ -33,12 +33,28 @@
       "where": "top centre"
     },
     {
+      "x": 640,
+      "y": 320,
+      "w": 533,
+      "h": 106,
+      "cells": 5,
+      "where": "middle right"
+    },
+    {
       "x": 853,
       "y": 0,
-      "w": 106,
-      "h": 106,
-      "cells": 1,
+      "w": 213,
+      "h": 213,
+      "cells": 3,
       "where": "top right"
+    },
+    {
+      "x": 106,
+      "y": 320,
+      "w": 106,
+      "h": 213,
+      "cells": 2,
+      "where": "middle left"
     },
     {
       "x": 106,
@@ -47,10 +63,18 @@
       "h": 106,
       "cells": 1,
       "where": "top left"
+    },
+    {
+      "x": 0,
+      "y": 640,
+      "w": 106,
+      "h": 106,
+      "cells": 1,
+      "where": "bottom left"
     }
   ],
   "files": {
-    "original": "replica/screens/favorites.png",
-    "clone": "replica/clone-screens/S09-empty.png"
+    "original": "screens/favorites.png",
+    "clone": "clone-screens/S09-empty.png"
   }
 }

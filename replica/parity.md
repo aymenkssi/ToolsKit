@@ -1,163 +1,116 @@
 # Parity report: ToolsKit vs Jellykit
 
-Build: 595fcfb (+ tests ad4ef0d)  Date: 2026-12-06
+Build: 1cca524  Date: 2026-12-06 (second pass; the first report was at 595fcfb)
 Tools: `parity.py` and `imgdiff.py` from replica-diff. Raw output is at the bottom.
 
-## Verdict: not shippable yet, but close
+## Verdict: shippable
 
 | check | result | bar |
 | --- | --- | --- |
 | Must-haves | **25 of 25 done** | all |
-| Feature score | **68.3** | 80+ to ship |
-| Open S1 / S2 bugs | **0 / 0** (4 found, 4 fixed) | none |
-| Layout score | **40.1** (6 screens) | for information only, see below |
-| Overall (parity.py) | **62.7** | — |
+| Feature score | **88.9** (was 68.3) | 80+ to ship |
+| Open S1 / S2 bugs | **0 / 0** (9 found, 9 fixed) | none |
+| Layout score | **42.2** (6 screens) | for information only, see below |
+| Overall (parity.py) | **79.6** | — |
 
-Nothing that matters is broken: every must-have works and there are no open bugs.
-The score is under 80 because the original is a big catalogue and the clone
-has 3 tools, plus no offline install. **15.3 more weighted points** (about 8
-should-haves) gets it to 80. The top five below add about 16.
+All four "top five" items that needed code are built: offline and install,
+Continue in with Compress and Split PDF, the three image tools, and the five
+small tools plus CSV to JSON. The fifth item, contact email, is configuration
+only and still waits for a key.
 
-This scope is deliberate. The recon sized all 563 tools as XL and said to
-ship the framework and add tools by demand. The framework area scores 96.8;
-the tool areas are what's missing.
+"Better than the original" needs `/replica-entrepreneur` first: that is where
+fixes users actually ask for come from.
 
 ## Feature score by area
 
-Built in full: shell, home, search, catalogue, saved and recent, settings (100 each),
-framework 96.8 (only "Continue in" is partial).
-Weak: every tool category except the 3 starter tools, PWA (0), language (0),
-contact (50, needs an email key).
+100: shell, home, search, catalogue, saved and recent, settings, framework, PWA,
+security and utility tools. Images 90, data 83, PDF 78, developer and text 67:
+what's left in those areas is could-haves (studio editors, Markdown, unlock PDF,
+token counter, HTTP client).
+Zero: language, analytics, media, business, social: one could-have each.
+Support 50: the contact form needs its email key.
 
 ## Layout score per screen
 
 Same viewport (1280×900, mobile 390×844), same state (empty tool, or the
 built-in example). The scores ignore colour on purpose.
 
-| screen | original | clone | score | grade |
+| screen | original | clone | score | was |
 | --- | --- | --- | --- | --- |
-| S02 home | `screens/home.png` | `clone-screens/S02.png` | 39.1 | different |
-| S06a Merge PDF (empty) | `screens/pdf-merge.png` | `clone-screens/S06a.png` | 46.7 | different |
-| S06a Image Compressor (empty) | `screens/image-compress.png` | `clone-screens/S06a-image-empty.png` | 53.1 | partly |
-| S06b JSON Formatter (example) | `screens/json-formatter.png` | `clone-screens/S06b.png` | 41.1 | different |
-| S09 Saved (empty) | `screens/favorites.png` | `clone-screens/S09-empty.png` | 25.5 | different |
-| S06a Merge PDF, mobile | `screens/pdf-merge-mobile.png` | `clone-screens/S06a-mobile.png` | 34.8 | different |
+| S02 home | `screens/home.png` | `clone-screens/S02.png` | 54.3 | 39.1 |
+| S06a Merge PDF (empty) | `screens/pdf-merge.png` | `clone-screens/S06a.png` | 48.4 | 46.7 |
+| S06a Image Compressor (empty) | `screens/image-compress.png` | `clone-screens/S06a-image-empty.png` | 54.6 | 53.1 |
+| S06b JSON Formatter (example) | `screens/json-formatter.png` | `clone-screens/S06b.png` | 34.6 | 41.1 |
+| S09 Saved (empty) | `screens/favorites.png` | `clone-screens/S09-empty.png` | 26.8 | 25.5 |
+| S06a Merge PDF, mobile | `screens/pdf-merge-mobile.png` | `clone-screens/S06a-mobile.png` | 34.8 | 34.8 |
 
-Diff images are in `diffs/`.
+Diff images are in `diffs/`. As in the first report, the screens share their
+structure (sidebar, top bar, H1 and Save, workspace card, explainer) and the low
+numbers come from heights, not placement. Home rose by 15 because the featured
+grid now has 6 tools, closer to their 12-tool launchpad. JSON fell by 6 because
+the page now ends with 3 related tools instead of 1, which pushes the footer down.
+I still don't recommend chasing these: matching their spacing is copying their
+trade dress.
 
-What these numbers do and don't mean. The tool compares where edges fall on
-a 12-column grid. **Structurally the screens match**: the same left sidebar
-with search and colour-coded categories, a top bar with breadcrumb, privacy
-badge, search and theme, then H1, subtitle and Save, a bordered workspace card
-with a dashed drop zone, and the explainer below. The scores are low because
-things sit at different heights, not in different places:
-
-- **Merge (46.7):** the original always shows a disabled "merge" button, "Clear
-  queue" and a row of 3 "Continue in" chips under an empty drop zone. The
-  clone shows no buttons until there are files, so its explainer starts about 150px
-  higher. **Keep**: fewer dead controls.
-- **Home (39.1):** the original lists 12 launchpad tools in a 2-column grid on the
-  right. The clone has 3 featured tools in one column, so the right half is
-  mostly empty. This gap closes as tools are added.
-- **Saved, empty (25.5):** the original's empty state is one line of text, with the
-  footer in view. The clone uses a bordered empty-state card with a button. **Keep.**
-- **JSON (41.1):** same two-pane layout and status bar. The clone's controls row has
-  a labelled select ("Layout") and taller panes, which moves edges.
-- **Mobile (34.8):** same order of blocks. The clone puts Save under the title and
-  stacks buttons at full width differently.
-
-Chasing a higher number here would mean copying their spacing, which is
-part of their trade dress and changes at rebrand anyway. I don't recommend it.
+There are no originals for the new screens (S06c generator, S14 offline). Their
+clone screenshots are in `clone-screens/` for the record.
 
 ## Behaviour differences
 
 | flow | original does | clone does | fix or keep |
 | --- | --- | --- | --- |
-| F05 merge, happy path | Choose files, then Merge & Download: 2 clicks + picker | the same: 2 clicks + picker | even |
-| F01 drop on home | routing not observable (JS only) | one match opens the tool with the file loaded (1 drop); several show a picker | keep |
-| F07 JSON | live output, "Valid JSON · size" status | live output, status with size and line count, errors point to line and column in plain words | keep (better) |
-| F06 image | "live quality preview" (per their FAQ) | side-by-side before and after, size saved as %, warns when output is bigger | keep |
-| F06 inputs | JPEG, PNG, WebP, AVIF, GIF, SVG, ICO (their spec table) | JPEG, PNG, WebP | fix later: add AVIF and GIF input with the Image Converter |
-| F08 Continue in | chips after every tool (e.g. Merge → Compress, Page numbers, Watermark), output passed along in memory | chip row exists, no tool has a next step, no handoff | **fix** (top 5 #2) |
-| F12 offline | service worker: a visited tool works offline on later visits (their FAQ) | works offline only within the page load that is already open (BUG-001 fixed); nothing cached across visits | **fix** (top 5 #1) |
-| F03 search | ⌘K box, "Search 563 tools" | ⌘K or Ctrl K, plus "/", synonyms and typo tolerance, focus returns on close | keep |
-| F09/F10 remembered between visits | favorites, recents, theme in localStorage | the same, plus sync across tabs and a confirm before clearing | even |
+| F05 merge, happy path | Choose files, then Merge & Download: 2 clicks + picker | the same | even |
+| F01 drop on home | routing not observable (JS only) | one tool: opens it with the file; several: picker; several files only go to multi-file tools | keep |
+| F06 inputs | JPEG, PNG, WebP, AVIF, GIF, SVG, ICO | JPEG, PNG, WebP, AVIF, GIF, BMP | keep; SVG and ICO input later if asked for |
+| F08 Continue in | chips after every tool, shown before there is a result | a "Next, with this result" row that appears only once there is a result, and carries it over (IndexedDB, read once) | keep (no dead links) |
+| F12 offline | a visited tool works offline on later visits | every page and tool is cached on the first visit, even ones never opened; "Offline · tools still work" badge | keep (better) |
+| Compress PDF | one compression | Tidy (lossless) or Squeeze (images), size shown before download, refuses to offer a bigger file | keep |
+| Remove metadata | not checked in depth | lists what it found (GPS flagged), removes it without re-encoding | keep |
+| Regex | not checked | a runaway pattern is stopped instead of freezing the tab | keep |
 | F13 language | English and Traditional Chinese | English only | later (could) |
-| 404 | not checked (we do not probe their server) | real 404 status for every unknown path | keep |
-| Analytics | GA4, Clarity, PostHog, Cloudflare (their privacy page) | none; CSP blocks any outside request | keep, it's a selling point |
+| Analytics | GA4, Clarity, PostHog, Cloudflare | none; CSP blocks any outside request | keep |
 | Contact | form, delivered by email | form and API built; sending needs `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM` | config only |
 
-## Top five to build next
+## Next
 
-Ordered by points per effort. Together they add about 16 points, which puts the
-feature score at about 80.
-
-1. **Offline and install (PWA)**: web manifest and a service worker that
-   caches the shell up front and each tool on first use (Serwist). Adds 2
-   should-haves. It is also the last part of the "works offline" promise.
-2. **Continue in, with Compress PDF and Split PDF**: an IndexedDB handoff
-   (`src/lib/handoff.ts`, as in `architecture.md`) and two PDF tools on the existing
-   PDF worker, chained from Merge. Adds 3 should-haves (the handoff is partial now).
-3. **Image Converter, Image Resizer, Remove Metadata**: all three are the
-   existing image worker with different options. Add AVIF and GIF input while you're there.
-4. **Small text tools: JWT Decoder, Regex Tester, Word Counter, Password
-   Generator, QR Code Maker**: about an hour each. QR brings the generator archetype (S06c). They fill
-   4 empty categories at once.
-5. **Turn on contact email**: set the three Resend variables. Moves "support" from
-   50 to 100 at no code cost. It also starts the tool-request loop that should decide what comes after this list.
-
-Then `/replica-build` for these gaps. Run `/replica-entrepreneur` before the
-could-haves, so user complaints about tools like this choose them, not the
-original's catalogue.
+1. **Turn on contact email**: set the three Resend variables (`/replica-backend` covers it). Support goes from 50 to 100.
+2. **`/replica-entrepreneur`**: read what users of tools like this complain about, then choose the could-haves from that instead of from the original's catalogue.
+3. Then `/replica-brand` before launch: the name, logo and teal are placeholders.
 
 ---
 
 ## Raw output: `parity.py replica/features.csv --visual replica/diffs/*.json --markdown`
 
-### Parity: 62.7 / 100
+### Parity: 79.6 / 100
 
-features 68.3  (60 counted, must-haves 25 of 25 done)
-layout   40.1  (6 screens compared)
+features 88.9  (60 counted, must-haves 25 of 25 done)
+layout   42.2  (6 screens compared)
 
 ### By area, weakest first
-- pwa                            0.0  (2 features)
-- tools-developer                0.0  (4 features)
-- tools-utilities                0.0  (1 features)
-- tools-security                 0.0  (1 features)
-- tools-text                     0.0  (2 features)
 - i18n                           0.0  (1 features)
 - analytics                      0.0  (1 features)
 - tools-media                    0.0  (1 features)
 - tools-business                 0.0  (1 features)
 - tools-social                   0.0  (1 features)
-- tools-images                  30.0  (5 features)
-- tools-pdf                     33.3  (5 features)
-- tools-data                    50.0  (3 features)
 - support                       50.0  (1 features)
 - content                       62.5  (3 features)
-- framework                     96.8  (11 features)
+- tools-developer               66.7  (4 features)
+- tools-text                    66.7  (2 features)
+- tools-pdf                     77.8  (5 features)
+- tools-data                    83.3  (3 features)
+- tools-images                  90.0  (5 features)
 - shell                        100.0  (4 features)
+- framework                    100.0  (11 features)
 - home                         100.0  (4 features)
 - search                       100.0  (2 features)
 - catalog                      100.0  (2 features)
 - personal                     100.0  (3 features)
 - settings                     100.0  (2 features)
+- pwa                          100.0  (2 features)
+- tools-utilities              100.0  (1 features)
+- tools-security               100.0  (1 features)
 
 ### Missing, in build order
-- [should] pwa: Installable PWA manifest, no  (S14)
-- [should] pwa: Offline support with service worker after first visit, no  (F12)
-- [should] tools-data: Starter tool: CSV to JSON and JSON to CSV, no
-- [should] tools-developer: Starter tool: JWT Decoder, no
-- [should] tools-developer: Starter tool: Regex Tester, no
-- [should] tools-images: Starter tool: Image Converter PNG JPEG WebP AVIF, no
-- [should] tools-images: Starter tool: Image Resizer, no
-- [should] tools-images: Starter tool: Remove image metadata, no
-- [should] tools-pdf: Starter tool: Compress PDF, no
-- [should] tools-pdf: Starter tool: Split PDF, no
-- [should] tools-security: Starter tool: Password Generator, no  (Web Crypto)
-- [should] tools-text: Starter tool: Word and character counter, no
-- [should] tools-utilities: Starter tool: QR Code Generator, no  (generator archetype S06c)
-- [should] framework: Continue in handoff to the next tool, partial  (chip row is built; no tool has a next step yet and the IndexedDB handoff is not built)
 - [should] support: Contact and tool request form, partial  (form and /api/contact are built; sending needs RESEND_API_KEY, CONTACT_TO and CONTACT_FROM)
 - [could] analytics: Privacy-respecting analytics with opt-out, no  (or none at all)
 - [could] content: llms.txt machine-readable index, no  (generate from the registry)
@@ -183,9 +136,9 @@ layout   40.1  (6 screens compared)
 - Third-party analytics stack: their vendor choices
 
 ### Screens
-- replica/clone-screens/S09-empty.png       25.5
-- replica/clone-screens/S06a-mobile.png     34.8
-- replica/clone-screens/S02.png             39.1
-- replica/clone-screens/S06b.png            41.1
-- replica/clone-screens/S06a.png            46.7
-- replica/clone-screens/S06a-image-empty.png  53.1
+- clone-screens/S09-empty.png               26.8
+- clone-screens/S06b.png                    34.6
+- clone-screens/S06a-mobile.png             34.8
+- clone-screens/S06a.png                    48.4
+- clone-screens/S02.png                     54.3
+- clone-screens/S06a-image-empty.png        54.6

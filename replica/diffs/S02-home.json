@@ -6,23 +6,31 @@
   },
   "clone": {
     "width": 1280,
-    "height": 900
+    "height": 1493
   },
   "compared_at": {
     "width": 480,
     "height": 338
   },
-  "height_delta_pct": 0.0,
-  "score": 39.1,
-  "verdict": "different",
+  "height_delta_pct": 65.7,
+  "score": 54.3,
+  "verdict": "partly",
   "regions": [
     {
-      "x": 0,
+      "x": 106,
       "y": 0,
-      "w": 1280,
-      "h": 900,
-      "cells": 71,
+      "w": 1173,
+      "h": 746,
+      "cells": 48,
       "where": "middle centre"
+    },
+    {
+      "x": 640,
+      "y": 853,
+      "w": 213,
+      "h": 47,
+      "cells": 2,
+      "where": "bottom centre"
     },
     {
       "x": 106,
@@ -31,10 +39,34 @@
       "h": 106,
       "cells": 1,
       "where": "top left"
+    },
+    {
+      "x": 0,
+      "y": 640,
+      "w": 106,
+      "h": 106,
+      "cells": 1,
+      "where": "bottom left"
+    },
+    {
+      "x": 426,
+      "y": 853,
+      "w": 106,
+      "h": 47,
+      "cells": 1,
+      "where": "bottom centre"
+    },
+    {
+      "x": 1066,
+      "y": 853,
+      "w": 106,
+      "h": 47,
+      "cells": 1,
+      "where": "bottom right"
     }
   ],
   "files": {
-    "original": "replica/screens/home.png",
-    "clone": "replica/clone-screens/S02.png"
+    "original": "screens/home.png",
+    "clone": "clone-screens/S02.png"
   }
 }

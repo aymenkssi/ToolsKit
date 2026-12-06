@@ -24,27 +24,27 @@ Empty states for favorites and recent,personal,must,yes,yes,skeleton while loadi
 Starter tool: Merge PDF,tools-pdf,must,yes,yes,pdf-lib in a worker; 500 MB total limit
 Starter tool: Image Compressor with live preview,tools-images,must,yes,yes,Canvas encoder; jSquash/AVIF not added
 Starter tool: JSON Formatter and validator,tools-data,must,yes,yes,own error locator for line and column
-Continue in handoff to the next tool,framework,should,yes,partial,chip row is built; no tool has a next step yet and the IndexedDB handoff is not built
+Continue in handoff to the next tool,framework,should,yes,yes,"IndexedDB handoff, read once and deleted; Next row appears once there is a result; e2e F08"
 Related tools grid on each tool page,framework,should,yes,yes,S07
 Settings page: theme analytics opt-out clear local data,settings,should,yes,yes,analytics row says nothing is collected
 Confirm before clearing local data,settings,should,unknown,yes,focus starts on Cancel
-Offline support with service worker after first visit,pwa,should,yes,no,F12
-Installable PWA manifest,pwa,should,yes,no,S14
+Offline support with service worker after first visit,pwa,should,yes,yes,generated SW precaches every page and chunk on first visit; e2e F12
+Installable PWA manifest,pwa,should,yes,yes,"manifest, icons, install button in Settings"
 Tool page explainer: how it works specs FAQ,content,should,yes,yes,original copy for the 3 tools
 Fuzzy search with synonyms,search,should,unknown,yes,MiniSearch
 Contact and tool request form,support,should,yes,partial,"form and /api/contact are built; sending needs RESEND_API_KEY, CONTACT_TO and CONTACT_FROM"
 404 page,shell,should,unknown,yes,"real 404 status, including unknown tool slugs"
-Starter tool: Compress PDF,tools-pdf,should,yes,no,
-Starter tool: Split PDF,tools-pdf,should,yes,no,
-Starter tool: Image Converter PNG JPEG WebP AVIF,tools-images,should,yes,no,
-Starter tool: Image Resizer,tools-images,should,yes,no,
-Starter tool: Remove image metadata,tools-images,should,yes,no,
-Starter tool: CSV to JSON and JSON to CSV,tools-data,should,yes,no,
-Starter tool: JWT Decoder,tools-developer,should,yes,no,
-Starter tool: Regex Tester,tools-developer,should,yes,no,
-Starter tool: QR Code Generator,tools-utilities,should,yes,no,generator archetype S06c
-Starter tool: Password Generator,tools-security,should,yes,no,Web Crypto
-Starter tool: Word and character counter,tools-text,should,yes,no,
+Starter tool: Compress PDF,tools-pdf,should,yes,yes,Tidy (lossless) and Squeeze (pdf.js raster)
+Starter tool: Split PDF,tools-pdf,should,yes,yes,"ranges, fixed size, every page; zip"
+Starter tool: Image Converter PNG JPEG WebP AVIF,tools-images,should,yes,yes,AVIF output only where the browser can encode it (not Chromium); AVIF and GIF input
+Starter tool: Image Resizer,tools-images,should,yes,yes,
+Starter tool: Remove image metadata,tools-images,should,yes,yes,"lossless for JPEG, PNG, WebP; rotated photos redrawn"
+Starter tool: CSV to JSON and JSON to CSV,tools-data,should,yes,yes,
+Starter tool: JWT Decoder,tools-developer,should,yes,yes,"signature not verified, by design"
+Starter tool: Regex Tester,tools-developer,should,yes,yes,runs in a worker with a 1.5 s stop
+Starter tool: QR Code Generator,tools-utilities,should,yes,yes,generator archetype S06c
+Starter tool: Password Generator,tools-security,should,yes,yes,"Web Crypto, no modulo bias"
+Starter tool: Word and character counter,tools-text,should,yes,yes,Intl.Segmenter
 Second language with locale routes,i18n,could,yes,no,original has zh-TW
 Privacy-respecting analytics with opt-out,analytics,could,yes,no,or none at all
 Studio archetype: Photo Editor,tools-images,could,yes,no,its own M
