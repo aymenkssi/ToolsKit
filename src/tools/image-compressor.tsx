@@ -33,10 +33,15 @@ export default function ImageCompressor() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const took = useRef(false);
+  const seq = useRef(0);
   const beforeUrl = useObjectUrl(file);
   const afterUrl = useObjectUrl(out?.blob ?? null);
 
-  useEffect(() => () => client.cancel(), [client]);
+  // Load the worker up front so the tool keeps working if the connection drops.
+  useEffect(() => {
+    client.warm();
+    return () => client.cancel();
+  }, [client]);
 
   function take(f: File) {
     if (f.size > MAX) {
@@ -59,21 +64,25 @@ export default function ImageCompressor() {
   useEffect(() => {
     if (!file) return;
     const width = maxWidth ? Math.max(16, Number(maxWidth)) : null;
+    // Keep one worker alive (restarting it would need the network) and ignore
+    // answers to settings the user has already moved past.
     const t = setTimeout(async () => {
-      client.cancel();
+      const mine = ++seq.current;
       setBusy(true);
       try {
         const r = await client.call<Out>("encode", { file, type: fmt, quality, maxWidth: width });
+        if (mine !== seq.current) return;
         setOut(r);
         setError(null);
       } catch (e) {
+        if (mine !== seq.current) return;
         const err = e as WorkerError;
         if (err.code !== "cancelled") {
           setError(err.message);
           setOut(null);
         }
       } finally {
-        setBusy(false);
+        if (mine === seq.current) setBusy(false);
       }
     }, 250);
     return () => clearTimeout(t);
@@ -176,7 +185,7 @@ export default function ImageCompressor() {
         >
           Download {out ? formatBytes(out.blob.size) : ""}
         </Button>
-        <Button variant="ghost" icon={<RotateCcw className="size-4" aria-hidden="true" />} onClick={() => { client.cancel(); setFile(null); setOut(null); setError(null); }}>
+        <Button variant="ghost" icon={<RotateCcw className="size-4" aria-hidden="true" />} onClick={() => { seq.current++; setFile(null); setOut(null); setError(null); }}>
           Choose another image
         </Button>
       </div>

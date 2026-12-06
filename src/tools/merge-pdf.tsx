@@ -23,7 +23,11 @@ export default function MergePdf() {
   const [error, setError] = useState<string | null>(null);
   const took = useRef(false);
 
-  useEffect(() => () => client.cancel(), [client]);
+  // Load the worker up front so the tool keeps working if the connection drops.
+  useEffect(() => {
+    client.warm();
+    return () => client.cancel();
+  }, [client]);
 
   async function add(files: File[]) {
     setResult(null);

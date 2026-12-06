@@ -52,5 +52,10 @@ export function createWorkerClient(make: () => Worker) {
     pending.clear();
   }
 
-  return { call, cancel };
+  /** Starts the worker now, so its code is loaded while the network is still there. */
+  function warm() {
+    ensure();
+  }
+
+  return { call, cancel, warm };
 }
