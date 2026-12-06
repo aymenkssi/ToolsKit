@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
-// PDF work off the main thread: inspect, merge, and make sample files.
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+// PDF work off the main thread: inspect, merge, split, compress, and make sample files.
+import { PDFDocument, PDFName, StandardFonts, rgb } from "pdf-lib";
+import { zipSync } from "fflate";
 
 type Msg = { id: number; type: string; payload: unknown };
 
@@ -41,6 +42,64 @@ async function merge(id: number, files: ArrayBuffer[]) {
   return { bytes, pages: out.getPageCount() };
 }
 
+/** Copies the pages into a fresh file: drops unused objects, metadata and old revisions, packs objects into streams. */
+async function compactCopy(bytes: ArrayBuffer) {
+  const src = await load(bytes);
+  const out = await PDFDocument.create({ updateMetadata: false });
+  const pages = await out.copyPages(src, src.getPageIndices());
+  pages.forEach((p) => out.addPage(p));
+  out.catalog.delete(PDFName.of("Metadata"));
+  const title = src.getTitle();
+  if (title) out.setTitle(title);
+  out.setProducer("ToolsKit");
+  return { out, pages: out.getPageCount() };
+}
+
+async function compressLight(bytes: ArrayBuffer) {
+  const { out, pages } = await compactCopy(bytes);
+  return { bytes: await out.save({ useObjectStreams: true }), pages };
+}
+
+type PageImage = { jpeg: Uint8Array; width: number; height: number };
+
+/** Builds a PDF with one JPEG per page, each page at its original size in points. */
+async function assemble(id: number, images: PageImage[]) {
+  const out = await PDFDocument.create();
+  for (let i = 0; i < images.length; i++) {
+    const img = await out.embedJpg(images[i].jpeg);
+    const page = out.addPage([images[i].width, images[i].height]);
+    page.drawImage(img, { x: 0, y: 0, width: images[i].width, height: images[i].height });
+    post({ id, progress: (i + 1) / images.length });
+  }
+  out.setProducer("ToolsKit");
+  return { bytes: await out.save({ useObjectStreams: true }), pages: images.length };
+}
+
+type SplitIn = { bytes: ArrayBuffer; groups: number[][]; base: string };
+
+/** One PDF per group of page indexes. Several files come back as a single zip. */
+async function split(id: number, { bytes, groups, base }: SplitIn) {
+  const src = await load(bytes);
+  const files: Record<string, Uint8Array> = {};
+  for (let g = 0; g < groups.length; g++) {
+    const out = await PDFDocument.create();
+    const pages = await out.copyPages(src, groups[g]);
+    pages.forEach((p) => out.addPage(p));
+    out.setProducer("ToolsKit");
+    const first = groups[g][0] + 1;
+    const last = groups[g][groups[g].length - 1] + 1;
+    const label = first === last ? `page-${first}` : `pages-${first}-${last}`;
+    let name = `${base}-${label}.pdf`;
+    for (let n = 2; files[name]; n++) name = `${base}-${label}-${n}.pdf`;
+    files[name] = await out.save();
+    post({ id, progress: (g + 1) / (groups.length + 1) });
+  }
+  const names = Object.keys(files);
+  if (names.length === 1) return { name: names[0], bytes: files[names[0]], count: 1 };
+  // PDFs are already compressed inside: store them in the zip without recompressing.
+  return { name: `${base}-split.zip`, bytes: zipSync(files, { level: 0 }), count: names.length };
+}
+
 async function sample(n: number, title: string) {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -61,6 +120,15 @@ self.onmessage = async (e: MessageEvent<Msg>) => {
     if (type === "inspect") post({ id, result: await inspect(payload as ArrayBuffer) });
     else if (type === "merge") {
       const r = await merge(id, payload as ArrayBuffer[]);
+      post({ id, result: r }, [r.bytes.buffer]);
+    } else if (type === "compress-light") {
+      const r = await compressLight(payload as ArrayBuffer);
+      post({ id, result: r }, [r.bytes.buffer]);
+    } else if (type === "assemble") {
+      const r = await assemble(id, payload as PageImage[]);
+      post({ id, result: r }, [r.bytes.buffer]);
+    } else if (type === "split") {
+      const r = await split(id, payload as SplitIn);
       post({ id, result: r }, [r.bytes.buffer]);
     } else if (type === "sample") {
       const { pages, title } = payload as { pages: number; title: string };
