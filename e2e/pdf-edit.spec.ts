@@ -56,6 +56,35 @@ test.describe("PDF Editor", () => {
     await expect(page.getByText(/Done: .* Saved as sample-letter-edited\.pdf/)).toBeVisible();
   });
 
+  test("ED-H2 the PDF's own text can be clicked, retyped and erased", async ({ page }) => {
+    await page.goto("/tools/edit-pdf/");
+    await page.getByRole("button", { name: "Try a 2-page sample" }).click();
+    await expect(page.getByRole("img", { name: "Page 1" })).toBeVisible();
+    const line = page.getByRole("button", { name: "Edit the text: Page 1 of 2" });
+    await line.click();
+    const box = page.getByRole("textbox", { name: "Text on the page" });
+    await expect(box).toHaveValue("Page 1 of 2");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Page une sur deux");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Text: Page une sur deux" })).toBeVisible();
+    // The replaced line can't be picked a second time; the new text is edited instead.
+    await expect(line).toHaveCount(0);
+
+    // Emptying a line erases it from the page.
+    await page.getByRole("button", { name: "Edit the text: A sample file made in your browser by Atelino." }).first().click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Deleted text" })).toBeVisible();
+    await expect(page.getByText("2 changes, not saved yet.")).toBeVisible();
+    await expectAccessible(page);
+
+    const dl = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save and download" }).click();
+    expect((await loaded(await dl)).getPageCount()).toBe(2);
+  });
+
   test("ED-E1 keyboard only: add text with Enter, move it with arrows, delete it", async ({ page }) => {
     await page.goto("/tools/edit-pdf/");
     await page.getByRole("button", { name: "Try a 2-page sample" }).click();

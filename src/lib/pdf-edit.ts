@@ -4,7 +4,9 @@
 
 export type FontFamily = "sans" | "serif" | "mono";
 
-export type TextItem = { kind: "text"; id: string; page: number; x: number; y: number; text: string; size: number; color: string; font: FontFamily; bold: boolean };
+/** What hides a line of the PDF's own text when it is being replaced: a box in the page's background colour. */
+export type Cover = { x: number; y: number; w: number; h: number; color: string; key: string };
+export type TextItem = { kind: "text"; id: string; page: number; x: number; y: number; text: string; size: number; color: string; font: FontFamily; bold: boolean; cover?: Cover };
 export type RectStyle = "highlight" | "whiteout" | "box";
 export type RectItem = { kind: "rect"; id: string; page: number; x: number; y: number; w: number; h: number; style: RectStyle; color: string; width: number };
 export type InkItem = { kind: "ink"; id: string; page: number; points: [number, number][]; color: string; width: number };
@@ -75,4 +77,81 @@ export function numberAnchor(pos: NumberPosition, page: { width: number; height:
   const x = hz === "left" ? margin : hz === "right" ? page.width - margin - textWidth : (page.width - textWidth) / 2;
   const y = v === "bottom" ? margin : page.height - margin - size * 0.72;
   return { x, y };
+}
+
+// ---------- The PDF's own text, line by line ----------
+
+type Matrix = [number, number, number, number, number, number];
+/** One run of text as pdf.js reports it (getTextContent). */
+export type RawText = { str: string; transform: number[]; width: number; fontName: string };
+/** A line of the page's own text, in "as shown" points (top-left origin, y down). */
+export type TextLine = { key: string; text: string; x: number; top: number; w: number; h: number; baseline: number; size: number; font: FontFamily; fontName: string };
+
+const mul = (a: number[], b: number[]): Matrix => [
+  a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1],
+  a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3],
+  a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5],
+];
+
+const FAMILY: Record<string, FontFamily> = { serif: "serif", monospace: "mono" };
+/** How far glyphs reach above and below the baseline, as a share of the font size. */
+const ASCENT = 0.9;
+const DESCENT = 0.25;
+
+/**
+ * Groups pdf.js text runs into lines a person would click on. Runs on the same baseline
+ * with the same size join up while the gap between them stays under about one letter
+ * width; a wider gap (a table column, a second column) starts a new line. Only text that
+ * reads left to right as shown is kept: rotated or vertical text can't be retyped here.
+ */
+export function textLines(runs: RawText[], viewport: number[], families: Record<string, string | undefined> = {}): TextLine[] {
+  type Open = TextLine & { right: number };
+  const lines: Open[] = [];
+  const placed = runs
+    .map((r) => ({ r, m: mul(viewport, r.transform) }))
+    .filter(({ r, m }) => {
+      const size = Math.hypot(m[2], m[3]);
+      return r.str.length > 0 && size > 1 && Math.abs(m[1]) < size * 0.05 && Math.abs(m[2]) < size * 0.05 && m[0] > 0;
+    })
+    .sort((a, b) => a.m[4] - b.m[4]);
+
+  for (const { r, m } of placed) {
+    const size = Math.hypot(m[2], m[3]);
+    const x = m[4];
+    const baseline = m[5];
+    const w = Math.max(0, r.width);
+    const line = lines.find(
+      (l) => Math.abs(l.baseline - baseline) < l.size * 0.3 && Math.abs(l.size - size) < l.size * 0.25 && x - l.right < l.size && x - l.right > -l.size * 0.5,
+    );
+    if (line) {
+      const gap = x - line.right;
+      if (gap > line.size * 0.12 && !line.text.endsWith(" ") && !r.str.startsWith(" ")) line.text += " ";
+      line.text += r.str;
+      line.right = Math.max(line.right, x + w);
+      line.w = line.right - line.x;
+      continue;
+    }
+    if (!r.str.trim()) continue;
+    lines.push({
+      key: "", text: r.str, x, right: x + w, w, baseline, size,
+      top: baseline - size * ASCENT, h: size * (ASCENT + DESCENT),
+      font: FAMILY[families[r.fontName] ?? ""] ?? "sans", fontName: r.fontName,
+    });
+  }
+  return lines
+    .map((l): TextLine => ({ key: "", text: l.text.replace(/\s+/g, " ").trim(), x: l.x, top: l.top, w: l.w, h: l.h, baseline: l.baseline, size: l.size, font: l.font, fontName: l.fontName }))
+    .filter((l) => l.text)
+    .sort((a, b) => a.top - b.top || a.x - b.x)
+    .map((l, i) => ({ ...l, key: `${i}:${Math.round(l.x)}:${Math.round(l.baseline)}` }));
+}
+
+/** The editable text that replaces a line, sitting on the same baseline, over a cover that hides the original. */
+export function replaceLine(line: TextLine, page: number, id: string, look: { color: string; background: string; bold: boolean }): TextItem {
+  const size = Math.round(line.size * 10) / 10;
+  const pad = Math.max(0.5, size * 0.06);
+  return {
+    kind: "text", id, page, text: line.text, size, color: look.color, font: line.font, bold: look.bold,
+    x: line.x, y: line.baseline - size * BASELINE[line.font],
+    cover: { x: line.x - pad, y: line.top - pad, w: line.w + pad * 2, h: line.h + pad * 2, color: look.background, key: line.key },
+  };
 }

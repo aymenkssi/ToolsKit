@@ -3,6 +3,7 @@
 // Opens a PDF with pdf.js to show its pages, draw them as images or read their text.
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { docParams, loadPdfJs } from "./pdf-raster";
+import { textLines, type RawText, type TextLine } from "./pdf-edit";
 
 export type ViewDoc = { doc: PDFDocumentProxy; sizes: { width: number; height: number }[]; destroy: () => Promise<void> };
 
@@ -94,4 +95,25 @@ export async function extractText(bytes: ArrayBuffer, onProgress?: (p: number) =
     await destroy();
   }
   return pages;
+}
+
+/** The lines of text on one page (0-based), placed as the page is shown at scale 1. */
+export async function pageLines(doc: PDFDocumentProxy, index: number): Promise<TextLine[]> {
+  const page = await doc.getPage(index + 1);
+  const content = await page.getTextContent();
+  const runs = content.items.filter((i): i is typeof i & RawText => "str" in i);
+  const families = Object.fromEntries(Object.entries(content.styles).map(([k, v]) => [k, v.fontFamily]));
+  return textLines(runs, page.getViewport({ scale: 1 }).transform, families);
+}
+
+/** Whether a font of the page is bold, once pdf.js has loaded it to draw the page. */
+export async function isBoldFont(doc: PDFDocumentProxy, index: number, fontName: string) {
+  try {
+    const page = await doc.getPage(index + 1);
+    if (!page.commonObjs.has(fontName)) return /bold|black|heavy/i.test(fontName);
+    const font = page.commonObjs.get(fontName) as { bold?: boolean; black?: boolean; loadedName?: string; fallbackName?: string };
+    return !!(font.bold || font.black);
+  } catch {
+    return false;
+  }
 }

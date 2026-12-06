@@ -89,6 +89,8 @@ export async function applyEdits(bytes: ArrayBuffer | Uint8Array, items: EditIte
     if (!page) continue;
     if (it.kind === "text") {
       const safe = await fontFor(it.font, it.bold);
+      const c = it.cover;
+      if (c) inFrame(page, ({ height }) => page.drawRectangle({ x: c.x, y: height - c.y - c.h, width: c.w, height: c.h, color: color(c.color) }));
       const lines = it.text.split(/\r?\n/).map((l) => safe.clean(l));
       inFrame(page, ({ height }) => {
         lines.forEach((line, i) => {

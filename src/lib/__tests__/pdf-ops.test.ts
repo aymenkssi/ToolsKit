@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, degrees } from "pdf-lib";
 import { addNumbers, applyEdits, imagesToPdf, organize, watermark } from "../pdf-ops";
-import { frameFor, numberAnchor, pageLabel, type EditItem } from "../pdf-edit";
+import { BASELINE, frameFor, numberAnchor, pageLabel, replaceLine, textLines, type EditItem } from "../pdf-edit";
 
 // A 1×1 red PNG.
 const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64"));
@@ -82,5 +82,43 @@ describe("PDF changes", () => {
     const fit = await imagesToPdf({ images: [{ bytes: PNG, mime: "image/png", width: 96, height: 192 }], size: "fit", orientation: "auto", margin: 0 });
     const p = (await PDFDocument.load(fit.bytes)).getPage(0);
     expect([p.getWidth(), p.getHeight()]).toEqual([72, 144]);
+  });
+});
+
+describe("the PDF's own text", () => {
+  // pdf.js at scale 1 on an unrotated 595×842 page: flips y.
+  const vp = [1, 0, 0, -1, 0, 842];
+  const run = (str: string, x: number, y: number, size: number, width: number, fontName = "f1") => ({ str, transform: [size, 0, 0, size, x, y], width, fontName });
+
+  it("joins runs on one baseline into a line and splits columns", () => {
+    const lines = textLines(
+      [run("Hello", 50, 800, 12, 28), run("world", 82, 800, 12, 30), run("Total", 50, 700, 10, 25), run("42 €", 400, 700, 10, 20), run("serif", 50, 600, 14, 30, "f2")],
+      vp,
+      { f1: "sans-serif", f2: "serif" },
+    );
+    expect(lines.map((l) => l.text)).toEqual(["Hello world", "Total", "42 €", "serif"]);
+    const [hello] = lines;
+    expect(hello.baseline).toBe(42);
+    expect(hello.x).toBe(50);
+    expect(hello.w).toBe(62);
+    expect(hello.size).toBe(12);
+    expect(lines[3].font).toBe("serif");
+    expect(new Set(lines.map((l) => l.key)).size).toBe(4);
+  });
+
+  it("leaves out rotated text and empty runs", () => {
+    const turned = { str: "Side", transform: [0, 12, -12, 0, 30, 400], width: 20, fontName: "f1" };
+    expect(textLines([turned, run(" ", 50, 800, 12, 3)], vp)).toEqual([]);
+  });
+
+  it("puts the replacement on the same baseline over a cover, and writes both", async () => {
+    const [line] = textLines([run("Old words", 50, 800, 12, 60)], vp);
+    const it = replaceLine(line, 0, "r1", { color: "#222222", background: "#ffffff", bold: false });
+    expect(it.y + it.size * BASELINE.sans).toBeCloseTo(42);
+    expect(it.cover!.x).toBeLessThan(50);
+    expect(it.cover!.x + it.cover!.w).toBeGreaterThan(110);
+    const out = await applyEdits(await sample(1), [{ ...it, text: "New words" }]);
+    const doc = await PDFDocument.load(out.bytes);
+    expect(doc.getPageCount()).toBe(1);
   });
 });

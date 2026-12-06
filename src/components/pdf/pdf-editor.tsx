@@ -14,8 +14,8 @@ import { PdfSummary } from "@/components/pages/pdf-summary";
 import { PageCanvas, usePdfView, useWidth } from "./page-canvas";
 import { SignatureDialog } from "./signature-dialog";
 import { prepareImage, type PreparedImage } from "@/lib/image-prep";
-import { BASELINE, LINE_HEIGHT, moveItem, type EditItem, type FontFamily, type RectStyle, type TextItem } from "@/lib/pdf-edit";
-import type { ViewDoc } from "@/lib/pdf-view";
+import { LINE_HEIGHT, moveItem, replaceLine, type EditItem, type FontFamily, type RectStyle, type TextItem, type TextLine } from "@/lib/pdf-edit";
+import { isBoldFont, pageLines, type ViewDoc } from "@/lib/pdf-view";
 import { baseName, downloadBlob } from "@/lib/output";
 import { publishOutput } from "@/lib/outbox";
 import { intlLocale } from "@/lib/i18n";
@@ -60,6 +60,48 @@ function reducer(h: History, a: Action): History {
       return h.future.length ? { items: h.future[0], past: [...h.past, h.items], future: h.future.slice(1) } : h;
     case "reset":
       return { items: [], past: [], future: [] };
+  }
+}
+
+/**
+ * Reads the colours of a line from the drawn page: the most common colour in its box is
+ * the paper behind it, and the pixel furthest from that is the ink.
+ */
+function sampleLook(canvas: HTMLCanvasElement | null, line: TextLine, scale: number) {
+  const fallback = { color: "#000000", background: "#ffffff" };
+  if (!canvas || !canvas.width) return fallback;
+  const ratio = canvas.width / canvas.getBoundingClientRect().width || 1;
+  const k = scale * ratio;
+  const x = Math.max(0, Math.floor(line.x * k));
+  const y = Math.max(0, Math.floor(line.top * k));
+  const w = Math.min(canvas.width - x, Math.ceil(line.w * k));
+  const h = Math.min(canvas.height - y, Math.ceil(line.h * k));
+  if (w < 1 || h < 1) return fallback;
+  try {
+    const data = canvas.getContext("2d", { willReadFrequently: true })!.getImageData(x, y, w, h).data;
+    const counts = new Map<number, number>();
+    for (let i = 0; i < data.length; i += 4) {
+      const q = ((data[i] >> 3) << 10) | ((data[i + 1] >> 3) << 5) | (data[i + 2] >> 3);
+      counts.set(q, (counts.get(q) ?? 0) + 1);
+    }
+    let bgKey = 0, best = -1;
+    for (const [q, n] of counts) if (n > best) { best = n; bgKey = q; }
+    // The average of the pixels in the winning bucket, so the paper colour is exact.
+    const bg = [0, 0, 0];
+    let ink = [0, 0, 0], far = -1, inBg = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+      if ((((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)) === bgKey) { bg[0] += r; bg[1] += g; bg[2] += b; inBg++; }
+    }
+    for (let c = 0; c < 3; c++) bg[c] = Math.round(bg[c] / inBg);
+    for (let i = 0; i < data.length; i += 4) {
+      const d = Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]);
+      if (d > far) { far = d; ink = [data[i], data[i + 1], data[i + 2]]; }
+    }
+    const hex = (c: number[]) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+    return { background: hex(bg), color: far > 60 ? hex(ink) : "#000000" };
+  } catch {
+    return fallback;
   }
 }
 
@@ -132,7 +174,7 @@ function ItemView({
       );
     }
     return (
-      <div {...common} role="button" aria-label={tr("Text: {text}", { text: item.text || "…" })} className={clsx("absolute cursor-move whitespace-pre select-none", ring)} style={style}>
+      <div {...common} role="button" aria-label={item.cover && !item.text ? tr("Deleted text") : tr("Text: {text}", { text: item.text || "…" })} className={clsx("absolute cursor-move whitespace-pre select-none", ring)} style={style}>
         {item.text || " "}
       </div>
     );
@@ -183,13 +225,37 @@ function ItemView({
 
 type Draft = { page: number; kind: "pen"; points: [number, number][] } | { page: number; kind: "rect"; x0: number; y0: number; x1: number; y1: number };
 
+/** The page's own lines of text, read once the page comes near the screen. */
+function usePageLines(view: ViewDoc, index: number, enabled: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(() => typeof IntersectionObserver === "undefined");
+  const [lines, setLines] = useState<{ view: ViewDoc; list: TextLine[] } | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || near || !el) return;
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "600px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [enabled, near]);
+  useEffect(() => {
+    if (!enabled || !near) return;
+    let alive = true;
+    pageLines(view.doc, index).then((list) => alive && setLines({ view, list }), () => alive && setLines({ view, list: [] }));
+    return () => { alive = false; };
+  }, [enabled, near, view, index]);
+  return [ref, lines && lines.view === view ? lines.list : []] as const;
+}
+
 function PageLayer({
-  view, index, width, items, tool, draft, children, onPointerDown, onPointerMove, onPointerUp, onKeyDown, onFocus,
+  view, index, width, items, tool, draft, children, onPointerDown, onPointerMove, onPointerUp, onKeyDown, onFocus, lineEditing, covers, onEditLine,
 }: {
   view: ViewDoc;
   index: number;
   width: number;
   items: ReactNode;
+  lineEditing: boolean;
+  covers: TextItem[];
+  onEditLine: (page: number, line: TextLine, scale: number, el: HTMLElement) => void;
   tool: Tool;
   draft: Draft | null;
   children?: ReactNode;
@@ -203,9 +269,12 @@ function PageLayer({
   const size = view.sizes[index];
   const scale = width / size.width;
   const cursor = tool === "select" ? "default" : tool === "text" ? "text" : "crosshair";
+  const [linesRef, lines] = usePageLines(view, index, lineEditing);
+  const replaced = new Set(covers.map((c) => c.cover!.key));
   return (
     <section aria-label={tr("Page {n} of {total}", { n: index + 1, total: view.sizes.length })} className="flex flex-col items-center gap-1.5">
       <div
+        ref={linesRef}
         tabIndex={0}
         data-page={index}
         aria-label={tr("Page {n}: press Enter to add the chosen tool in the middle", { n: index + 1 })}
@@ -218,7 +287,23 @@ function PageLayer({
         onFocus={() => onFocus(index)}
       >
         <PageCanvas view={view} index={index} width={width} className="pointer-events-none absolute inset-0" />
-        <div className="absolute inset-0">{items}</div>
+        {covers.map((c) => (
+          <div key={c.id} aria-hidden="true" className="pointer-events-none absolute" style={{ left: c.cover!.x * scale, top: c.cover!.y * scale, width: c.cover!.w * scale, height: c.cover!.h * scale, background: c.cover!.color }} />
+        ))}
+        {lineEditing && lines.filter((l) => !replaced.has(l.key)).map((l) => (
+          <button
+            key={l.key}
+            type="button"
+            data-line={l.key}
+            aria-label={tr("Edit the text: {text}", { text: l.text })}
+            title={tr("Click to edit this text")}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => onEditLine(index, l, scale, e.currentTarget)}
+            className="absolute cursor-text rounded-xs outline-offset-1 hover:bg-accent-soft/40 hover:outline-1 hover:outline-dashed hover:outline-accent focus-visible:outline-2 focus-visible:outline-focus"
+            style={{ left: l.x * scale, top: l.top * scale, width: l.w * scale, height: l.h * scale }}
+          />
+        ))}
+        <div className="pointer-events-none absolute inset-0 *:pointer-events-auto">{items}</div>
         {draft && draft.page === index && (
           <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${size.width} ${size.height}`}>
             {draft.kind === "pen" ? (
@@ -462,7 +547,7 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
   function endEdit(id: string) {
     setEditing(null);
     const it = items.find((i) => i.id === id);
-    if (it?.kind === "text" && !it.text.trim()) set((list) => list.filter((i) => i.id !== id), false);
+    if (it?.kind === "text" && !it.cover && !it.text.trim()) set((list) => list.filter((i) => i.id !== id), false);
   }
 
   // Style changes apply to the selected item, and become the default for the next one.
@@ -488,6 +573,19 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
     const size = view!.sizes[page];
     const today = new Date().toLocaleDateString(intlLocale(tr.locale), { day: "numeric", month: "long", year: "numeric" });
     addText(page, size.width / 2 - 50, size.height / 2 + 40, today);
+  }
+
+  // A line of the PDF's own text becomes editable text over a cover that hides the original.
+  async function editLine(page: number, line: TextLine, scale: number, el: HTMLElement) {
+    currentPage.current = page;
+    const canvas = el.closest("[data-page]")?.querySelector("canvas") ?? null;
+    const look = sampleLook(canvas, line, scale);
+    const bold = await isBoldFont(view!.doc, page, line.fontName);
+    const it = replaceLine(line, page, uid(), { ...look, bold });
+    set((list) => [...list, it]);
+    setSelected(it.id);
+    setEditing(it.id);
+    setTool("select");
   }
 
   async function save() {
@@ -564,7 +662,7 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
           : tool === "whiteout" ? tr("Drag over what you want to hide. White-out covers it on the page; to remove it from the file for good, use a redaction tool.")
             : tool === "box" ? tr("Drag to draw a box.")
               : mode === "sign" ? tr("Press Signature to draw, type or import yours, then drag it into place.")
-                : tr("Pick a tool, then click on a page. Drag what you add to move it; Delete removes it.");
+                : tr("Click any text of the PDF to change it, or pick a tool to add something. Drag what you add to move it; Delete removes it.");
 
   return (
     <div className="flex flex-col gap-4">
@@ -614,7 +712,7 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
                   <option value="mono">{tr("Monospace")}</option>
                 </Select>
                 <Select aria-label={tr("Size")} className="h-8 w-auto!" value={shownFont.size} onChange={(e) => changeStyle({ size: Number(e.target.value) })}>
-                  {SIZES.map((s) => <option key={s} value={s}>{s} pt</option>)}
+                  {[...new Set([...SIZES, shownFont.size])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{s.toLocaleString(intlLocale(tr.locale))} pt</option>)}
                 </Select>
                 <IconButton size="sm" aria-label={tr("Bold")} aria-pressed={shownFont.bold} className={shownFont.bold ? "bg-accent-soft text-accent" : ""} onClick={() => changeStyle({ bold: !shownFont.bold })}>
                   <Bold className="size-4" aria-hidden="true" />
@@ -659,6 +757,9 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
               onPointerUp={onPagePointerUp}
               onKeyDown={onPageKey}
               onFocus={(p) => { currentPage.current = p; }}
+              lineEditing={mode === "edit" && (tool === "select" || tool === "text") && !busy}
+              covers={items.filter((i): i is TextItem => i.kind === "text" && i.page === page && !!i.cover)}
+              onEditLine={(p, l, sc, el) => void editLine(p, l, sc, el)}
               items={items.filter((i) => i.page === page).map((it) => (
                 <ItemView
                   key={it.id}
