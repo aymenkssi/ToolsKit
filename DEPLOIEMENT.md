@@ -447,6 +447,12 @@ docker compose down -v
 docker compose up -d --build
 ```
 
+### 10.8 « The Server Reference ID did not match the expected format » dans les journaux
+
+Ce ne sont pas des erreurs du site. Atelino n'a aucune « Server Action », et ces lignes viennent de robots qui scannent tous les sites Next.js pour chercher des failles connues (la faille « React2Shell » de fin 2025, notamment). Ils arrivent souvent juste après la création du certificat, car les certificats sont publics.
+
+Depuis la version du 7 décembre 2026, le site refuse ces requêtes avec une erreur 400 avant qu'elles atteignent Next.js, et ces lignes disparaissent. Si vous les voyez encore, mettez le site à jour (étape 9).
+
 ---
 
 ## 11. Après la mise en ligne : Google et Bing

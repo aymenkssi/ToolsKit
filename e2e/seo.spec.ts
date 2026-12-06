@@ -104,3 +104,11 @@ test.describe("SEO", () => {
     await expect(page).toHaveTitle("Page introuvable · Atelino");
   });
 });
+
+test("SEC-1 requests posing as Server Actions are refused (the site has none)", async ({ request }) => {
+  for (const path of ["/", "/fr/", "/tools/merge-pdf/"]) {
+    const r = await request.post(path, { headers: { "Next-Action": "y", "Content-Type": "text/plain" }, data: "[]" });
+    expect(r.status(), path).toBe(400);
+  }
+  expect((await request.get("/")).status()).toBe(200);
+});

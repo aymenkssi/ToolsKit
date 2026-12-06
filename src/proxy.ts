@@ -12,6 +12,10 @@ import { LOCALE_COOKIE, splitLocale } from "@/lib/i18n";
 // 3. On the home page only, a first-time visitor whose browser asks for French
 //    is sent to /fr/. Picking a language sets a cookie, which wins from then on.
 export function proxy(request: NextRequest) {
+  // 4. Atelino has no Server Actions. Requests that claim to call one are scanners
+  //    probing for Next.js flaws: refuse them before Next tries to decode them.
+  if (request.headers.has("next-action")) return new NextResponse(null, { status: 400 });
+
   const { pathname, search } = request.nextUrl;
 
   if (pathname === "/en" || pathname.startsWith("/en/")) {
