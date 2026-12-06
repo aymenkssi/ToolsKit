@@ -28,7 +28,7 @@ test.describe("F04 browse to a tool", () => {
 
   test("F04-N1 unknown pages answer 404", async ({ page, guard }) => {
     guard.allowConsole(/404/);
-    for (const path of ["/nope/", "/tools/nope/", "/media/"]) {
+    for (const path of ["/nope/", "/tools/nope/", "/social/"]) {
       const res = await page.goto(path);
       expect(res?.status(), path).toBe(404);
       await expect(page.getByRole("heading", { level: 1, name: "This page doesn't exist" })).toBeVisible();
@@ -43,7 +43,7 @@ test("F04-N2 unknown pages stay 404 after other pages have loaded", async ({ pag
   await page.goto("/pdf/");
   await page.goto("/tools/merge-pdf/");
   await page.waitForTimeout(1000);
-  for (const path of ["/xyz/", "/tools/abc/", "/media/", "/pdf/extra/", "/tools/merge-pdf/extra/"]) {
+  for (const path of ["/xyz/", "/tools/abc/", "/social/", "/pdf/extra/", "/tools/merge-pdf/extra/"]) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(404);
   }

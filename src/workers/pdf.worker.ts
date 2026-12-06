@@ -2,8 +2,8 @@
 // PDF work off the main thread: inspect, merge, split, compress, and make sample files.
 import { PDFDocument, PDFName, StandardFonts, rgb } from "pdf-lib";
 import { zipSync } from "fflate";
-import { addNumbers, applyEdits, imagesToPdf, organize, watermark } from "@/lib/pdf-ops";
-import type { EditItem, ImagesIn, NumbersIn, OrganizeIn, WatermarkIn } from "@/lib/pdf-edit";
+import { addNumbers, addTextLayer, applyEdits, imagesToPdf, organize, watermark } from "@/lib/pdf-ops";
+import type { EditItem, ImagesIn, NumbersIn, OrganizeIn, TextLayerPage, WatermarkIn } from "@/lib/pdf-edit";
 
 type Msg = { id: number; type: string; payload: unknown };
 
@@ -144,6 +144,10 @@ self.onmessage = async (e: MessageEvent<Msg>) => {
       post({ id, result: r }, [r.bytes.buffer]);
     } else if (type === "watermark") {
       const r = await watermark(payload as WatermarkIn);
+      post({ id, result: r }, [r.bytes.buffer]);
+    } else if (type === "textlayer") {
+      const { bytes, pages } = payload as { bytes: ArrayBuffer; pages: TextLayerPage[] };
+      const r = await addTextLayer(bytes, pages);
       post({ id, result: r }, [r.bytes.buffer]);
     } else if (type === "images") {
       const r = await imagesToPdf(payload as ImagesIn, (p) => post({ id, progress: p }));

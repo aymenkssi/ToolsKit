@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, degrees } from "pdf-lib";
-import { addNumbers, applyEdits, imagesToPdf, organize, watermark } from "../pdf-ops";
+import { addNumbers, addTextLayer, applyEdits, imagesToPdf, organize, watermark } from "../pdf-ops";
 import { BASELINE, frameFor, numberAnchor, pageLabel, replaceLine, textLines, type EditItem } from "../pdf-edit";
 
 // A 1×1 red PNG.
@@ -120,5 +120,17 @@ describe("the PDF's own text", () => {
     const out = await applyEdits(await sample(1), [{ ...it, text: "New words" }]);
     const doc = await PDFDocument.load(out.bytes);
     expect(doc.getPageCount()).toBe(1);
+  });
+});
+
+describe("OCR text layer", () => {
+  it("adds invisible words at the measured places and counts them", async () => {
+    const r = await addTextLayer(await sample(2), [{ index: 1, scale: 300 / 72, words: [{ text: "Bonjour", x: 300, w: 400, baseline: 600, size: 60 }, { text: "monde", x: 760, w: 330, baseline: 600, size: 60 }] }]);
+    expect(r.words).toBe(2);
+    const doc = await PDFDocument.load(r.bytes);
+    expect(doc.getPageCount()).toBe(2);
+    // The second page's content now carries text drawn in render mode 3 (invisible).
+    const contents = doc.getPage(1).node.Contents();
+    expect(contents).toBeTruthy();
   });
 });

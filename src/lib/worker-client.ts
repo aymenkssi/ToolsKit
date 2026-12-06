@@ -3,7 +3,7 @@
 // Minimal request/response wrapper around a Web Worker, with progress and cancel.
 // Workers reply with { id, progress } any number of times, then { id, result } or { id, error }.
 
-export type WorkerError = { code: "encrypted" | "corrupt" | "too_large" | "unsupported" | "cancelled" | "unknown"; message: string };
+export type WorkerError = { code: "encrypted" | "password" | "corrupt" | "too_large" | "unsupported" | "cancelled" | "unknown"; message: string };
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: WorkerError) => void; onProgress?: (p: number) => void };
 

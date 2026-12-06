@@ -22,7 +22,7 @@ test.describe("F01 drop a file on the home page", () => {
     await page.getByRole("button", { name: "Choose files" }).click();
     await (await chooser).setFiles(p);
     const picker = page.getByRole("dialog", { name: "Open f01-pixel.png with…" });
-    await expect(picker.getByRole("button")).toHaveText([/Image Compressor/, /Image Converter/, /Image Resizer/, /Remove Metadata/, /JPG to PDF/, /Crop Image/, /Rotate Image/, /Cancel/]);
+    await expect(picker.getByRole("button")).toHaveText([/Image Compressor/, /Image Converter/, /Image Resizer/, /Remove Metadata/, /JPG to PDF/, /Crop Image/, /Rotate Image/, /Image to Text/, /Cancel/]);
     await picker.getByRole("button", { name: /Image Compressor/ }).click();
     await expect(page).toHaveURL(/\/tools\/image-compressor\/$/);
     await expect(page.getByRole("button", { name: /^Download/ })).toBeEnabled();

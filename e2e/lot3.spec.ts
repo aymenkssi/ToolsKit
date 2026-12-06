@@ -1,0 +1,180 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { PDFDocument } from "pdf-lib";
+import { test, expect, expectAccessible } from "./fixtures/test";
+import { docx, xlsx } from "./fixtures/files";
+
+// Lot 3: passwords, OCR, audio and video, Word and Excel.
+
+const bytesOf = async (d: import("@playwright/test").Download) => readFileSync((await d.path())!);
+
+test.describe("PDF passwords", () => {
+  test("PP-H1 protect a PDF: it then needs the password", async ({ page }) => {
+    await page.goto("/tools/protect-pdf/");
+    await page.getByRole("button", { name: "Try a 2-page sample" }).click();
+    await page.getByRole("button", { name: "Protect and download" }).click();
+    await expect(page.getByText("Use at least 4 characters. A longer password is much harder to guess.")).toBeVisible();
+    await page.getByLabel("Password to open the file").fill("s3cret-pass");
+    await page.getByLabel("Type it again").fill("s3cret-pas");
+    await page.getByRole("button", { name: "Protect and download" }).click();
+    await expect(page.getByText("The two passwords don't match.")).toBeVisible();
+    await page.getByLabel("Type it again").fill("s3cret-pass");
+    await expectAccessible(page);
+    const dl = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Protect and download" }).click();
+    const d = await dl;
+    expect(d.suggestedFilename()).toBe("sample-contract-protected.pdf");
+    const bytes = await bytesOf(d);
+    await expect(PDFDocument.load(bytes)).rejects.toThrow(/encrypt/i);
+    expect((await PDFDocument.load(bytes, { ignoreEncryption: true })).isEncrypted).toBe(true);
+    await expect(page.getByText(/Done: .* Saved as sample-contract-protected\.pdf/)).toBeVisible();
+  });
+
+  test("UP-H1 unlock a PDF: a wrong password is refused, the right one works", async ({ page }) => {
+    await page.goto("/tools/unlock-pdf/");
+    await page.getByRole("button", { name: /Try a locked sample/ }).click();
+    const field = page.getByLabel("Password of the PDF");
+    await expect(field).toBeVisible();
+    await field.fill("wrong");
+    await page.getByRole("button", { name: "Unlock and download" }).click();
+    await expect(page.getByText("That password isn't right.")).toBeVisible();
+    await expectAccessible(page);
+    await field.fill("atelino");
+    const dl = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Unlock and download" }).click();
+    const d = await dl;
+    expect(d.suggestedFilename()).toBe("locked-sample-unlocked.pdf");
+    expect((await PDFDocument.load(await bytesOf(d))).getPageCount()).toBe(2);
+    await expect(page.getByText("The copy opens without a password.")).toBeVisible();
+  });
+});
+
+test.describe("OCR", () => {
+  test.setTimeout(120_000);
+
+  test("IT-H1 the text of a sample scan is read", async ({ page }) => {
+    await page.goto("/tools/image-to-text/");
+    await page.getByRole("button", { name: "Try a sample scan" }).click();
+    await page.getByLabel("Language of the text").selectOption("eng");
+    await page.getByRole("button", { name: "Read the text" }).click();
+    const text = page.getByLabel("Text found");
+    await expect(text).toHaveValue(/Order 2047/, { timeout: 90_000 });
+    await expect(text).toHaveValue(/printer cartridge/);
+    await expect(page.getByText(/words read\./)).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test("OP-H1 a scanned PDF becomes searchable", async ({ page }) => {
+    await page.goto("/tools/ocr-pdf/");
+    await page.getByRole("button", { name: "Try a 2-page scanned sample" }).click();
+    await page.getByLabel("Language of the text").selectOption("eng");
+    const dl = page.waitForEvent("download", { timeout: 110_000 });
+    await page.getByRole("button", { name: "Make it searchable" }).click();
+    const d = await dl;
+    expect(d.suggestedFilename()).toBe("sample-scan-searchable.pdf");
+    const text = execFileSync("pdftotext", [(await d.path())!, "-"]).toString();
+    expect(text).toMatch(/new office opens/i);
+    expect(text).toMatch(/Moving company/i);
+    await expect(page.getByText("2 pages read.", { exact: false })).toBeVisible();
+  });
+});
+
+test.describe("Audio and video", () => {
+  test.setTimeout(90_000);
+
+  test("CV-H1 compress the sample video to an MP4", async ({ page }) => {
+    await page.goto("/tools/compress-video/");
+    await page.getByRole("button", { name: "Try a 4-second sample video" }).click();
+    await expect(page.getByText("sample-video.mp4")).toBeVisible({ timeout: 30_000 });
+    await page.getByText("Small", { exact: true }).click();
+    await expectAccessible(page);
+    const dl = page.waitForEvent("download", { timeout: 60_000 });
+    await page.getByRole("button", { name: "Compress" }).click();
+    const d = await dl;
+    expect(d.suggestedFilename()).toBe("sample-video-compressed.mp4");
+    const b = await bytesOf(d);
+    expect(b.subarray(4, 8).toString("latin1")).toBe("ftyp");
+    await expect(page.getByRole("region", { name: /Compressed video/ }).or(page.getByLabel("Compressed video"))).toBeVisible();
+  });
+
+  test("TV-H1 trim the sample video to one second", async ({ page }) => {
+    await page.goto("/tools/trim-video/");
+    await page.getByRole("button", { name: "Try a 4-second sample video" }).click();
+    await page.getByLabel("Start").fill("1");
+    await page.getByLabel("End").fill("2");
+    await expect(page.getByText("The clip lasts 0:01.0.")).toBeVisible();
+    const dl = page.waitForEvent("download", { timeout: 60_000 });
+    await page.getByRole("button", { name: "Trim", exact: true }).click();
+    expect((await dl).suggestedFilename()).toBe("sample-video-trimmed.mp4");
+  });
+
+  test("VG-H1 make a GIF from the sample", async ({ page }) => {
+    await page.goto("/tools/video-to-gif/");
+    await page.getByRole("button", { name: "Try a 4-second sample video" }).click();
+    await page.getByLabel("Width").selectOption("240");
+    await page.getByLabel("Length").selectOption("1");
+    await page.getByRole("button", { name: "Make GIF" }).click();
+    await expect(page.getByRole("img", { name: "The GIF" })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/GIF of 10 frames/)).toBeVisible();
+    const dl = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download the GIF" }).click();
+    expect((await bytesOf(await dl)).subarray(0, 6).toString("latin1")).toBe("GIF89a");
+  });
+
+  test("VM-H1 extract the sound as MP3", async ({ page }) => {
+    await page.goto("/tools/video-to-mp3/");
+    await page.getByRole("button", { name: "Try a 4-second sample video" }).click();
+    const dl = page.waitForEvent("download", { timeout: 60_000 });
+    await page.getByRole("button", { name: "Extract the MP3" }).click();
+    const d = await dl;
+    expect(d.suggestedFilename()).toBe("sample-video.mp3");
+    const b = await bytesOf(d);
+    // An ID3 tag or an MPEG frame sync at the start.
+    expect(b.subarray(0, 3).toString("latin1") === "ID3" || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)).toBe(true);
+  });
+
+  test("AC-H1 convert audio to WAV", async ({ page }) => {
+    await page.goto("/tools/audio-converter/");
+    await page.getByRole("button", { name: "Try a 4-second sample" }).click();
+    await page.getByText("WAV", { exact: true }).click();
+    const dl = page.waitForEvent("download", { timeout: 60_000 });
+    await page.getByRole("button", { name: "Convert" }).click();
+    const d = await dl;
+    expect(d.suggestedFilename()).toBe("sample-video.wav");
+    expect((await bytesOf(d)).subarray(0, 4).toString("latin1")).toBe("RIFF");
+  });
+});
+
+test.describe("Office files", () => {
+  // The preview frame runs no scripts by design; the accessibility checker tries to, and is refused.
+  test.beforeEach(({ guard }) => guard.allowConsole(/Blocked script execution in 'about:blank'/));
+
+  test("WP-H1 a Word document is laid out and can be printed", async ({ page }) => {
+    await page.goto("/tools/word-to-pdf/");
+    await page.locator("input[type=file]").first().setInputFiles(await docx("letter.docx"));
+    const frame = page.frameLocator("iframe[title='Preview of the document']");
+    await expect(frame.getByText("Quarterly letter")).toBeVisible();
+    await expect(frame.getByText("North")).toBeVisible();
+    await expectAccessible(page);
+    // The print window can't be driven in a test: check the button asks the frame to print.
+    await page.evaluate(() => {
+      const f = document.querySelector<HTMLIFrameElement>("iframe")!;
+      (f.contentWindow as Window & { printed?: boolean }).print = () => { (window as Window & { printed?: boolean }).printed = true; };
+    });
+    await page.getByRole("button", { name: "Save as PDF" }).click();
+    expect(await page.evaluate(() => (window as Window & { printed?: boolean }).printed)).toBe(true);
+  });
+
+  test("XP-H1 Excel sheets become tables; sheets can be left out", async ({ page }) => {
+    await page.goto("/tools/excel-to-pdf/");
+    await page.locator("input[type=file]").first().setInputFiles(await xlsx("prices.xlsx"));
+    const frame = page.frameLocator("iframe[title='Preview of the sheets']");
+    await expect(frame.getByRole("columnheader", { name: "Product" })).toBeVisible();
+    await expect(frame.getByRole("cell", { name: "4,200" })).toBeVisible();
+    await expect(frame.getByRole("heading", { name: "Notes" })).toBeVisible();
+    await page.getByText("Notes", { exact: true }).click();
+    await expect(frame.getByRole("heading", { name: "Notes" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Save as PDF" })).toBeEnabled();
+    await expectAccessible(page);
+  });
+});

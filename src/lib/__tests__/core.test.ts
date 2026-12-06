@@ -66,6 +66,6 @@ describe("isKnownPath", () => {
     for (const p of ["/", "/pdf/", "/tools/merge-pdf/", "/all-tools/", "/about"]) expect(isKnownPath(p), p).toBe(true);
   });
   it("rejects unknown ones, including empty categories and extra segments", () => {
-    for (const p of ["/nope/", "/media/", "/tools/", "/tools/abc/", "/pdf/extra/", "/tools/merge-pdf/extra/"]) expect(isKnownPath(p), p).toBe(false);
+    for (const p of ["/nope/", "/social/", "/tools/", "/tools/abc/", "/pdf/extra/", "/tools/merge-pdf/extra/"]) expect(isKnownPath(p), p).toBe(false);
   });
 });

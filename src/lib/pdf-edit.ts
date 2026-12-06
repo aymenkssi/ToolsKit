@@ -155,3 +155,10 @@ export function replaceLine(line: TextLine, page: number, id: string, look: { co
     cover: { x: line.x - pad, y: line.top - pad, w: line.w + pad * 2, h: line.h + pad * 2, color: look.background, key: line.key },
   };
 }
+
+// ---------- A hidden text layer from OCR ----------
+
+/** A word found by OCR: left edge, width, baseline and font size, in the picture's units. */
+export type OcrWord = { text: string; x: number; w: number; baseline: number; size: number };
+/** The words of one page, with how many picture units make one point. */
+export type TextLayerPage = { index: number; scale: number; words: OcrWord[] };

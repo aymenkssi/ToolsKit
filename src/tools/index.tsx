@@ -59,6 +59,17 @@ const WORKBENCHES: Record<string, ComponentType> = {
   "pdf-to-text": dynamic(() => import("./pdf-to-text"), { ssr: false, loading: Loading }),
   "crop-image": dynamic(() => import("./crop-image"), { ssr: false, loading: Loading }),
   "rotate-image": dynamic(() => import("./rotate-image"), { ssr: false, loading: Loading }),
+  "protect-pdf": dynamic(() => import("./protect-pdf"), { ssr: false, loading: Loading }),
+  "unlock-pdf": dynamic(() => import("./unlock-pdf"), { ssr: false, loading: Loading }),
+  "ocr-pdf": dynamic(() => import("./ocr-pdf"), { ssr: false, loading: Loading }),
+  "image-to-text": dynamic(() => import("./image-to-text"), { ssr: false, loading: Loading }),
+  "word-to-pdf": dynamic(() => import("./word-to-pdf"), { ssr: false, loading: Loading }),
+  "excel-to-pdf": dynamic(() => import("./excel-to-pdf"), { ssr: false, loading: Loading }),
+  "compress-video": dynamic(() => import("./compress-video"), { ssr: false, loading: Loading }),
+  "trim-video": dynamic(() => import("./trim-video"), { ssr: false, loading: Loading }),
+  "video-to-gif": dynamic(() => import("./video-to-gif"), { ssr: false, loading: Loading }),
+  "video-to-mp3": dynamic(() => import("./video-to-mp3"), { ssr: false, loading: Loading }),
+  "audio-converter": dynamic(() => import("./audio-converter"), { ssr: false, loading: Loading }),
 };
 
 export function Workbench({ slug }: { slug: string }) {

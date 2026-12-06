@@ -1,11 +1,12 @@
 // PDF changes made with pdf-lib: run inside the PDF worker, and in unit tests under Node.
 import {
-  BlendMode, LineCapStyle, PDFDocument, StandardFonts, concatTransformationMatrix, degrees, popGraphicsState, pushGraphicsState, rgb,
+  BlendMode, LineCapStyle, PDFDocument, StandardFonts, TextRenderingMode, beginText, concatTransformationMatrix, degrees, endText,
+  popGraphicsState, pushGraphicsState, rgb, setCharacterSqueeze, setFontAndSize, setTextMatrix, setTextRenderingMode, showText,
   type PDFFont, type PDFPage,
 } from "pdf-lib";
 import {
   BASELINE, LINE_HEIGHT, frameFor, hexToRgb, numberAnchor, pageLabel,
-  type EditItem, type FontFamily, type ImagesIn, type NumbersIn, type OrganizeIn, type WatermarkIn,
+  type EditItem, type FontFamily, type ImagesIn, type NumbersIn, type OrganizeIn, type TextLayerPage, type WatermarkIn,
 } from "./pdf-edit";
 
 /** Marks English messages for the French dictionary (same as msg() in lib/i18n, without loading it in the worker). */
@@ -211,4 +212,41 @@ export async function imagesToPdf({ images, size, orientation, margin }: ImagesI
     onProgress?.((i + 1) / images.length);
   }
   return { bytes: await finish(doc), pages: images.length };
+}
+
+/**
+ * Lays the words OCR found over the pages as invisible text, so the file can be searched,
+ * selected and copied while the pages look exactly as before. Each word is stretched to
+ * the width OCR measured, so a selection lines up with the picture of the word.
+ */
+export async function addTextLayer(bytes: ArrayBuffer | Uint8Array, pages: TextLayerPage[]) {
+  const doc = await load(bytes);
+  const all = doc.getPages();
+  const safe = new SafeText(await doc.embedFont(StandardFonts.Helvetica));
+  let words = 0;
+  for (const p of pages) {
+    const page = all[p.index];
+    if (!page || !p.words.length) continue;
+    const key = page.node.newFontDictionary(safe.font.name, safe.font.ref);
+    inFrame(page, ({ height }) => {
+      page.pushOperators(beginText(), setTextRenderingMode(TextRenderingMode.Invisible));
+      for (const w of p.words) {
+        const text = safe.clean(w.text);
+        const size = w.size / p.scale;
+        const natural = safe.font.widthOfTextAtSize(text + " ", size);
+        if (!natural || size < 1) continue;
+        const squeeze = Math.min(400, Math.max(10, ((w.w / p.scale) / natural) * 100));
+        page.pushOperators(
+          setFontAndSize(key, size),
+          setCharacterSqueeze(Math.round(squeeze * 10) / 10),
+          setTextMatrix(1, 0, 0, 1, w.x / p.scale, height - w.baseline / p.scale),
+          // A trailing space keeps words apart when the text is copied.
+          showText(safe.font.encodeText(text + " ")),
+        );
+        words++;
+      }
+      page.pushOperators(endText());
+    });
+  }
+  return { bytes: await finish(doc), words, replaced: safe.replaced };
 }
