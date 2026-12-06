@@ -1,5 +1,7 @@
 "use client";
 
+import { trackToolUse } from "@/lib/track";
+
 import { msg } from "@/lib/i18n";
 import { Copy, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -50,6 +52,7 @@ export default function PasswordGenerator() {
             icon={<Copy className="size-4" aria-hidden="true" />}
             onClick={async () => {
               const ok = await copyText(password);
+              trackToolUse("password-generator");
               toast(ok ? tr("Password copied") : tr("Your browser blocked copying. Select the password and copy it."), ok ? "success" : "error");
             }}
           >

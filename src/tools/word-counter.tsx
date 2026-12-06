@@ -1,5 +1,7 @@
 "use client";
 
+import { trackToolUse } from "@/lib/track";
+
 import { useDeferredValue, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/forms";
@@ -49,7 +51,7 @@ export default function WordCounter() {
         ))}
       </dl>
       <Field label={tr("Your text")}>
-        {({ id }) => <Textarea id={id} rows={14} value={text} placeholder={tr("Type or paste text. Counts update as you go.")} onChange={(e) => setText(e.target.value)} />}
+        {({ id }) => <Textarea id={id} rows={14} value={text} placeholder={tr("Type or paste text. Counts update as you go.")} onChange={(e) => { setText(e.target.value); trackToolUse("word-counter"); }} />}
       </Field>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">

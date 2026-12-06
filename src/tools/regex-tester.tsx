@@ -1,5 +1,7 @@
 "use client";
 
+import { trackToolUse } from "@/lib/track";
+
 import { msg } from "@/lib/i18n";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { StatusBar } from "@/components/ui/feedback";
@@ -94,7 +96,7 @@ export default function RegexTester() {
       </fieldset>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Field label={tr("Test text")}>
-          {({ id }) => <Textarea id={id} mono rows={10} value={text} onChange={(e) => setText(e.target.value)} />}
+          {({ id }) => <Textarea id={id} mono rows={10} value={text} onChange={(e) => { setText(e.target.value); trackToolUse("regex-tester"); }} />}
         </Field>
         <div className="flex min-w-0 flex-col gap-1.5">
           <p className="text-sm font-semibold" id="hl">{tr("Matches highlighted")}</p>

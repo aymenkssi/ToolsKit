@@ -5,7 +5,7 @@ import { useInstall, useOfflineReady } from "@/components/shell/pwa";
 import { Button } from "@/components/ui/button";
 import { SettingsRow } from "@/components/ui/display";
 import { useToast } from "@/components/ui/feedback";
-import { Select } from "@/components/ui/forms";
+import { Checkbox, Select } from "@/components/ui/forms";
 import { ConfirmDialog } from "@/components/ui/overlays";
 import { clearLocalData, favoritesStore, prefsStore, recentsStore, setTheme, type Theme } from "@/lib/stores";
 import { useT } from "@/lib/i18n/client";
@@ -52,12 +52,12 @@ export function SettingsPanel() {
       />
       <SettingsRow
         label={tr("Usage statistics")}
-        description={tr("Atelino doesn't collect any right now. If it ever does, it will be anonymous and you can switch it off here.")}
-        control={<span className="text-sm text-muted">{tr("Nothing collected")}</span>}
+        description={tr("Atelino counts page views and tool uses as anonymous daily totals: no cookie, no identifier, nothing about your files.")}
+        control={<Checkbox label={tr("Count my visits")} checked={!prefs.analyticsOptOut} onChange={(e) => prefsStore.set({ ...prefsStore.get(), analyticsOptOut: !e.target.checked })} />}
       />
       <SettingsRow
         label={tr("Saved tools and history")}
-        description={`${favs.length} saved, ${recents.length} recent. Your files are never stored, so they aren't affected.`}
+        description={tr("{saved} saved, {recent} recent. Your files are never stored, so they aren't affected.", { saved: favs.length, recent: recents.length })}
         control={
           <ConfirmDialog
             danger

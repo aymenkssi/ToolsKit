@@ -28,7 +28,11 @@ Date: 2026-12-06. Commit: the one that adds this file, on `claude/practical-brah
 
 ## Production
 
-- [x] **Separate production database:** none. The app has no database.
+- [ ] **Production database: MongoDB** (owner's choice, 2026-12-07). It holds the admin settings and the anonymous daily counters, nothing else. Steps for you:
+  1. In Vercel, Project, Storage (or Marketplace), add **MongoDB Atlas**; or create a free M0 cluster at mongodb.com/atlas, in an EU region (Paris or Frankfurt).
+  2. Atlas, Network Access: allow `0.0.0.0/0` (Vercel's addresses change), and keep the database user's password long and random.
+  3. Copy the connection string into `MONGODB_URI` on Vercel. The database `atelino` and its two collections (`settings`, `stats_days`) are created on first use.
+  Without `MONGODB_URI` the site still runs: the admin page warns that settings and counts are only kept in memory.
 - [ ] **Env vars set on the host.** Names match `.env.example`:
 
   | name | value | when |
@@ -38,7 +42,11 @@ Date: 2026-12-06. Commit: the one that adds this file, on `claude/practical-brah
   | `CONTACT_TO` | the inbox that receives messages | same |
   | `CONTACT_FROM` | `Atelino <hello@atelino.fr>`, an address on the verified domain | same |
 
-  Until the three Brevo variables are set, the contact form says "The contact form isn't set up yet." Nothing else is affected, so the site can launch without them.
+  | `MONGODB_URI` | the Atlas connection string | before launch |
+  | `ADMIN_PASSWORD` | a long password only you know | before launch |
+  | `ADMIN_SECRET` | 32+ random characters (`openssl rand -base64 48`); changing it signs you out and makes a Brevo key saved in the admin unreadable | before launch |
+
+  The three Brevo values can now be entered in the admin page at `https://atelino.fr/admin/` instead (the key is stored encrypted with `ADMIN_SECRET`); values saved there win over the variables. Until a key, a recipient and a sender exist one way or the other, the contact form says "The contact form isn't set up yet." The admin page has a "Send a test email" button.
 - [x] **Stripe live:** not applicable. Free, no payments.
 - [x] **OAuth:** not applicable. No sign-in.
 - [ ] **Email sending domain verified in Brevo:** later, with the email step.
@@ -92,7 +100,7 @@ In Brevo, go to Senders, Domains & Dedicated IPs, add `atelino.fr` and choose Au
   - `https://atelino.fr/tools/merge-pdf/`;
   - `https://atelino.fr/sw.js`.
   - Alert to your email or phone.
-- [x] **Analytics:** none, on purpose (pricing.md and the landing page say "no tracking"). Vercel's request counts are enough for week one.
+- [x] **Analytics:** Atelino's own anonymous daily counters (page views by page, tool uses, language, device type), shown in the admin page. No cookie, no IP, no identifier; off for visitors who switch it off in Settings or send Do Not Track / Global Privacy Control. The privacy page says so and names MongoDB. Have the CNIL audience-measurement exemption checked by a lawyer before launch.
 - [ ] **Core flow on the live site:**
   - **Desktop** (I can run this against the live URL once you share it): Merge PDF with two files; Image Compressor; JSON Formatter; offline reload.
   - **Phone** (you): open the site, add it to the home screen, turn on airplane mode, merge two PDFs.

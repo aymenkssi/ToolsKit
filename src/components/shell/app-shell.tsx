@@ -12,6 +12,7 @@ import { ToastProvider } from "@/components/ui/feedback";
 import { CommandPalette, SearchTrigger, type PaletteItem } from "@/components/ui/overlays";
 import { activeCategories, categoryHref, getCategory, getTool, toolHref, toolsIn, TOOLS } from "@/lib/registry";
 import { isKnownPath } from "@/lib/paths";
+import { trackView } from "@/lib/track";
 import { LOCALE_COOKIE, msg, splitLocale, withLocale, type Locale } from "@/lib/i18n";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { searchTools, suggestedTools } from "@/lib/search";
@@ -107,7 +108,7 @@ function TopCrumbs() {
     const c = getCategory(parts[0]);
     const names: Record<string, string> = {
       "all-tools": msg("All tools"), recent: msg("Recent"), favorites: msg("Saved"), settings: msg("Settings"),
-      contact: msg("Contact"), about: msg("About"), privacy: msg("Privacy"), terms: msg("Terms"), design: msg("Design system"),
+      contact: msg("Contact"), about: msg("About"), privacy: msg("Privacy"), terms: msg("Terms"), design: msg("Design system"), admin: msg("Admin"),
     };
     items.push({ label: t(c?.title ?? names[parts[0]] ?? "Not found") });
   }
@@ -198,6 +199,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.hydrated = "";
   }, []);
+
+  // One anonymous page-view count per page (see src/lib/track.ts).
+  const fullPath = usePathname();
+  useEffect(() => {
+    if (fullPath) trackView(location.pathname);
+  }, [fullPath]);
 
   // Follow the system theme while the user hasn't picked one.
   useEffect(() => {

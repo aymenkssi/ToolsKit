@@ -73,3 +73,5 @@ Real redaction (burn in and drop text layer),tools-pdf,should,no,no,fixes.md #5
 "Never lose work: on-device autosave, no timeout, undo",tools-pdf,should,no,no,fixes.md #6; with #4
 Compress to a target size and batch with no file cap,tools-images,should,no,no,fixes.md #7
 Report a problem link on every tool,support,could,no,no,fixes.md #8; sends no file data
+Admin page: Brevo settings with encrypted key and test email,admin,should,no,yes,"/admin/, single password (ADMIN_PASSWORD), 12 h signed session, 5 tries per 15 min; settings in MongoDB, key AES-GCM with ADMIN_SECRET, never returned"
+Anonymous usage counters and admin dashboard,admin,should,no,yes,"daily totals by page, tool, language, device; no cookie, IP or identifier; visitor opt-out in Settings, DNT/GPC respected; 7/30/90-day view with chart and tables"

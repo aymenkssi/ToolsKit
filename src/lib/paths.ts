@@ -4,7 +4,7 @@ import { TOOLS, activeCategories } from "./registry";
 
 const TOOL_SLUGS = new Set(TOOLS.map((t) => t.slug));
 const CATEGORY_SLUGS = new Set<string>(activeCategories().map((c) => c.slug));
-export const STATIC_PAGES = new Set(["", "all-tools", "recent", "favorites", "settings", "contact", "about", "privacy", "terms", "design", "offline"]);
+export const STATIC_PAGES = new Set(["", "admin", "all-tools", "recent", "favorites", "settings", "contact", "about", "privacy", "terms", "design", "offline"]);
 
 /** Where the proxy sends unknown addresses: a page that always answers 404, in the reader's language. */
 export const missingPath = (locale: string) => `/${locale}/missing/`;

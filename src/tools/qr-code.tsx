@@ -1,5 +1,7 @@
 "use client";
 
+import { trackToolUse } from "@/lib/track";
+
 import QRCode from "qrcode";
 import { Download } from "lucide-react";
 import { useDeferredValue, useEffect, useState } from "react";
@@ -67,6 +69,7 @@ export default function QrCode() {
     const bin = atob(url.slice(url.indexOf(",") + 1));
     const blob = new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))], { type: "image/png" });
     downloadBlob(blob, "qr-code.png");
+    trackToolUse("qr-code");
     toast(tr("PNG downloaded"));
   }
 
@@ -129,7 +132,7 @@ export default function QrCode() {
             variant="secondary"
             disabled={!text || !current || "error" in current}
             icon={<Download className="size-4" aria-hidden="true" />}
-            onClick={() => current && "svg" in current && downloadBlob(new Blob([current.svg], { type: "image/svg+xml" }), "qr-code.svg")}
+            onClick={() => { if (current && "svg" in current) { downloadBlob(new Blob([current.svg], { type: "image/svg+xml" }), "qr-code.svg"); trackToolUse("qr-code"); } }}
           >
             {tr("SVG")}</Button>
         </div>

@@ -4,6 +4,7 @@
 // workbench can hand it to another tool. One tool is on screen at a time.
 
 import { useSyncExternalStore } from "react";
+import { trackToolUse } from "./track";
 
 export type Output = { slug: string; files?: File[]; text?: string };
 
@@ -14,6 +15,7 @@ const listeners = new Set<() => void>();
 export function publishOutput(slug: string, out: Omit<Output, "slug"> | null) {
   const next = out && (out.files?.length || out.text) ? { slug, ...out } : null;
   if (!next && current?.slug !== slug) return;
+  if (next) trackToolUse(slug);
   current = next;
   listeners.forEach((l) => l());
 }

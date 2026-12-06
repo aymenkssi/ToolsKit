@@ -27,5 +27,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
+    // Test-only admin credentials; no MONGODB_URI, so the server keeps counts in memory.
+    env: { ADMIN_PASSWORD: "e2e-admin-password", ADMIN_SECRET: "e2e-secret-e2e-secret-e2e-secret-0123" },
   },
 });
