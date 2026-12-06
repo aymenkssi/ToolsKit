@@ -39,6 +39,8 @@ What this shows:
 
 ## The model
 
+Owner's decision (2026-12-06): **the whole site is free at launch, with no account.** A paid option may come later. If it does, it adds something new and never takes away or limits what is free.
+
 - **One tier: Free.** No account, no card, no trial, no caps, no ads, no tracking.
 - **The promise:** a tool that is free today stays free. This is on the home page FAQ. Don't make the promise bigger than that.
 - **Optional, later: "Support Plainbench".** A voluntary payment, linked from the About page only:

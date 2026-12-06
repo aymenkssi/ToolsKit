@@ -130,7 +130,7 @@ Results:
 | contact form error | Something went wrong. Try again. | That didn't send. Check your connection and try again. |
 | page title | Plainbench: private tools for files and text | Plainbench: free file tools with no catch |
 | install and store description | Private tools for PDFs, images and text that run on your device and keep working offline. | Free tools for PDFs, images and text. They run on your device and keep working offline. |
-| About | There is no account and no daily limit. | There is no account, no trial and no limit, and there won't be: a tool that runs on your device costs us almost nothing to serve. |
+| About | There is no account and no daily limit. | There is no account, no trial and no limit. A tool that runs on your device costs us almost nothing to serve, so every tool here is free, and a tool that is free today stays free. |
 
 - All of this copy was written here. None of it echoes the original's phrasing.
 - No reviewer quotes are used anywhere.
