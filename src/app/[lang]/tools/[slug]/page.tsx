@@ -11,12 +11,12 @@ export function generateStaticParams() {
   return TOOLS.map((t) => ({ slug: t.slug }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/tools/[slug]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[lang]/tools/[slug]">): Promise<Metadata> {
   const t = getTool((await params).slug);
   return t ? { title: t.name, description: t.short } : {};
 }
 
-export default async function ToolPage({ params }: PageProps<"/tools/[slug]">) {
+export default async function ToolPage({ params }: PageProps<"/[lang]/tools/[slug]">) {
   const tool = getTool((await params).slug);
   if (!tool) notFound();
   const cat = getCategory(tool.category)!;

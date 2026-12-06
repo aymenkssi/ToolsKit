@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { clsx } from "clsx";
 import { Search, Star } from "lucide-react";

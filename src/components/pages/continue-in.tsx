@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useLocalePush } from "@/lib/i18n/client";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { put, handoffUrl, toFiles } from "@/lib/handoff";
@@ -8,7 +8,7 @@ import { publishOutput, useOutput } from "@/lib/outbox";
 
 /** "Next:" row under a workbench. Appears once the tool has a result, and carries it over (flow F08). */
 export function ContinueIn({ slug, targets }: { slug: string; targets: { slug: string; label: string }[] }) {
-  const router = useRouter();
+  const push = useLocalePush();
   const out = useOutput(slug);
   const [going, setGoing] = useState<string | null>(null);
 
@@ -21,7 +21,7 @@ export function ContinueIn({ slug, targets }: { slug: string; targets: { slug: s
     if (!out) return;
     setGoing(to);
     const id = await put(slug, to, { files: out.files ? toFiles(out.files) : undefined, text: out.text });
-    router.push(handoffUrl(to, id));
+    push(handoffUrl(to, id));
   }
 
   return (

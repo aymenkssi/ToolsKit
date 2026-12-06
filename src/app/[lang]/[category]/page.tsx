@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ToolCard } from "@/components/ui/display";
 import { activeCategories, getCategory, toolHref, toolsIn } from "@/lib/registry";
 
@@ -8,12 +8,12 @@ export function generateStaticParams() {
   return activeCategories().map((c) => ({ category: c.slug }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/[category]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[lang]/[category]">): Promise<Metadata> {
   const c = getCategory((await params).category);
   return c ? { title: c.title, description: c.description } : {};
 }
 
-export default async function CategoryPage({ params }: PageProps<"/[category]">) {
+export default async function CategoryPage({ params }: PageProps<"/[lang]/[category]">) {
   const cat = getCategory((await params).category);
   if (!cat) notFound();
   const tools = toolsIn(cat.slug);

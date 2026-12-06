@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { SearchX } from "lucide-react";
 import { useState } from "react";
 import { CategoryDot, EmptyState, ToolCard } from "@/components/ui/display";

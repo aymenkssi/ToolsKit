@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { clsx } from "clsx";
 import { ArrowRight, ChevronDown, Star, type LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";

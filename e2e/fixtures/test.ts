@@ -24,6 +24,14 @@ export const test = base.extend<{ guard: Guard }>({
         const u = r.url();
         if (!u.startsWith(baseURL!) && !u.startsWith("blob:") && !u.startsWith("data:")) external.push(u);
       });
+      // Wait for React to take over after every full page load, so keys and
+      // drags in the test aren't sent to a page that isn't listening yet.
+      const goto = page.goto.bind(page);
+      page.goto = async (url, options) => {
+        const res = await goto(url, options);
+        await page.waitForSelector("html[data-hydrated]", { state: "attached", timeout: 10_000 }).catch(() => {});
+        return res;
+      };
       await use({ allowConsole: (re) => allowed.push(re), allowServerError: (re) => allowedServer.push(re), external });
       expect(consoleErrors, "console errors").toEqual([]);
       expect(serverErrors, "5xx responses").toEqual([]);

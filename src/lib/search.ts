@@ -3,6 +3,7 @@
 
 import MiniSearch from "minisearch";
 import { TOOLS, byRank, getCategory, type Tool } from "./registry";
+import { translate } from "./i18n";
 
 const SYNONYMS: Record<string, string> = {
   shrink: "compress",
@@ -17,13 +18,32 @@ const SYNONYMS: Record<string, string> = {
   picture: "image",
   pic: "image",
   jpg: "jpeg",
+  // French words people type for the same jobs.
+  fusionner: "merge",
+  assembler: "merge",
+  combiner: "merge",
+  compresser: "compress",
+  reduire: "compress",
+  réduire: "compress",
+  alleger: "compress",
+  alléger: "compress",
+  diviser: "split",
+  separer: "split",
+  séparer: "split",
+  decouper: "split",
+  découper: "split",
+  convertir: "convert",
+  redimensionner: "resize",
+  photos: "image",
+  "mot de passe": "password",
 };
 
-const index = new MiniSearch<Tool & { id: string; categoryName: string; keywordText: string }>({
-  fields: ["name", "short", "keywordText", "categoryName"],
+const index = new MiniSearch<Tool & { id: string; categoryName: string; keywordText: string; frText: string }>({
+  // Every tool is indexed in English and French, so either language finds it.
+  fields: ["name", "short", "keywordText", "categoryName", "frText"],
   storeFields: ["slug"],
   searchOptions: {
-    boost: { name: 3, keywordText: 2, categoryName: 1.5 },
+    boost: { name: 3, frText: 2.5, keywordText: 2, categoryName: 1.5 },
     prefix: true,
     // Allow two edits on words of 4+ letters (a swapped pair of letters is two edits).
     fuzzy: (term) => (term.length < 4 ? 0 : Math.max(2, Math.round(term.length * 0.25))),
@@ -37,6 +57,7 @@ index.addAll(
     id: t.slug,
     categoryName: getCategory(t.category)?.name ?? "",
     keywordText: t.keywords.join(" "),
+    frText: [t.name, t.short, getCategory(t.category)?.name ?? ""].map((x) => translate("fr", x)).filter((x, i) => x !== [t.name, t.short, getCategory(t.category)?.name ?? ""][i]).join(" "),
   })),
 );
 

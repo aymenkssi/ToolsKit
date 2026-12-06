@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/ui/link";
+import { useLocalePush } from "@/lib/i18n/client";
 import { ClipboardPaste, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ const ACCEPT = Array.from(new Set(TOOLS.flatMap((t) => t.accepts)));
 type Choice = { tools: Tool[]; files?: File[]; text?: string; label: string };
 
 export function HomeDrop() {
-  const router = useRouter();
+  const push = useLocalePush();
   const toast = useToast();
   const { openSearch } = useShell();
   const [choice, setChoice] = useState<Choice | null>(null);
@@ -28,7 +28,7 @@ export function HomeDrop() {
 
   function open(tool: Tool, item: { files?: File[]; text?: string }) {
     sendTo(tool.slug, item);
-    router.push(toolHref(tool.slug));
+    push(toolHref(tool.slug));
   }
 
   async function onFiles(files: File[]) {

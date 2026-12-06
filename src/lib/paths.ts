@@ -6,8 +6,8 @@ const TOOL_SLUGS = new Set(TOOLS.map((t) => t.slug));
 const CATEGORY_SLUGS = new Set<string>(activeCategories().map((c) => c.slug));
 export const STATIC_PAGES = new Set(["", "all-tools", "recent", "favorites", "settings", "contact", "about", "privacy", "terms", "design", "offline"]);
 
-/** A path that matches no route at all, so Next serves its static not-found page with a 404. */
-export const MISSING_PATH = "/tools/__missing__/x/";
+/** Where the proxy sends unknown addresses: a page that always answers 404, in the reader's language. */
+export const missingPath = (locale: string) => `/${locale}/missing/`;
 
 export function isKnownPath(pathname: string) {
   const [first = "", second, third] = pathname.split("/").filter(Boolean);

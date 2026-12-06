@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { CATEGORIES, TOOLS, categoryHref, toolHref } from "@/lib/registry";
+import { withLocale } from "@/lib/i18n";
 
 function staticFiles(): string[] {
   const root = join(process.cwd(), ".next", "static");
@@ -24,11 +25,13 @@ function staticFiles(): string[] {
   return out.sort();
 }
 
-const PAGES = [
+const EN_PAGES = [
   "/", "/all-tools/", "/recent/", "/favorites/", "/settings/", "/offline/", "/about/", "/privacy/", "/terms/", "/contact/",
   ...CATEGORIES.filter((c) => TOOLS.some((t) => t.category === c.slug)).map((c) => categoryHref(c.slug)),
   ...TOOLS.map((t) => toolHref(t.slug)),
 ];
+// Both languages, so switching language works offline too.
+const PAGES = [...EN_PAGES, ...EN_PAGES.map((p) => withLocale("fr", p))];
 const EXTRAS = ["/manifest.webmanifest", "/icon.svg", "/icons/icon-192.png"];
 
 export function GET() {
@@ -102,7 +105,8 @@ self.addEventListener("fetch", (event) => {
         if (page) return page;
         // Redirect rather than answer with the offline page's HTML under another
         // address: the page would hydrate with the wrong path.
-        if (await caches.match("/offline/")) return Response.redirect("/offline/", 302);
+        const offline = new URL(req.url).pathname.startsWith("/fr/") ? "/fr/offline/" : "/offline/";
+        if (await caches.match(offline)) return Response.redirect(offline, 302);
         return Response.error();
       }
     })());
