@@ -2,20 +2,33 @@
 // Image re-encoding off the main thread with OffscreenCanvas.
 
 type Msg = { id: number; type: string; payload: unknown };
-type EncodeIn = { file: Blob; type: "image/jpeg" | "image/webp" | "image/png"; quality: number; maxWidth: number | null };
+type EncodeIn = { file: Blob; type: string; quality: number; maxWidth?: number | null; width?: number; height?: number };
 
 const post = (m: unknown) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m);
 
-async function encode({ file, type, quality, maxWidth }: EncodeIn) {
-  let bmp: ImageBitmap;
+const MAX_SIDE = 16384;
+
+async function open(file: Blob) {
   try {
-    bmp = await createImageBitmap(file);
+    return await createImageBitmap(file);
   } catch {
     throw { code: "corrupt", message: "This image couldn't be opened. It may be damaged or in a format your browser can't read." };
   }
+}
+
+async function probe(file: Blob) {
+  const bmp = await open(file);
+  const r = { width: bmp.width, height: bmp.height };
+  bmp.close();
+  return r;
+}
+
+async function encode({ file, type, quality, maxWidth, width: w, height: h }: EncodeIn) {
+  const bmp = await open(file);
   const scale = maxWidth && bmp.width > maxWidth ? maxWidth / bmp.width : 1;
-  const width = Math.max(1, Math.round(bmp.width * scale));
-  const height = Math.max(1, Math.round(bmp.height * scale));
+  const width = Math.max(1, Math.round(w ?? bmp.width * scale));
+  const height = Math.max(1, Math.round(h ?? bmp.height * scale));
+  if (width > MAX_SIDE || height > MAX_SIDE) throw { code: "too_large", message: `The largest size is ${MAX_SIDE} pixels on a side.` };
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw { code: "unsupported", message: "Your browser can't draw images in the background." };
@@ -24,11 +37,26 @@ async function encode({ file, type, quality, maxWidth }: EncodeIn) {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, width, height);
   }
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(bmp, 0, 0, width, height);
+  const originalWidth = bmp.width;
+  const originalHeight = bmp.height;
   bmp.close();
   const blob = await canvas.convertToBlob({ type, quality: quality / 100 });
   if (blob.type !== type) throw { code: "unsupported", message: `Your browser can't save ${type.split("/")[1].toUpperCase()} files. Pick another format.` };
-  return { blob, width, height, originalWidth: Math.round(width / scale), originalHeight: Math.round(height / scale) };
+  return { blob, width, height, originalWidth, originalHeight };
+}
+
+/** Which formats this browser can write. Canvas falls back to PNG for ones it can't. */
+async function formats() {
+  const c = new OffscreenCanvas(2, 2);
+  c.getContext("2d")!.fillRect(0, 0, 2, 2);
+  const out: string[] = [];
+  for (const t of ["image/png", "image/jpeg", "image/webp", "image/avif"]) {
+    const b = await c.convertToBlob({ type: t, quality: 0.8 });
+    if (b.type === t) out.push(t);
+  }
+  return out;
 }
 
 async function sample() {
@@ -60,6 +88,8 @@ self.onmessage = async (e: MessageEvent<Msg>) => {
   const { id, type, payload } = e.data;
   try {
     if (type === "encode") post({ id, result: await encode(payload as EncodeIn) });
+    else if (type === "probe") post({ id, result: await probe(payload as Blob) });
+    else if (type === "formats") post({ id, result: await formats() });
     else if (type === "sample") post({ id, result: await sample() });
     else post({ id, error: { code: "unsupported", message: `Unknown task ${type}` } });
   } catch (err) {

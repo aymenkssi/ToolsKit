@@ -7,7 +7,9 @@ import { Badge } from "@/components/ui/display";
 import { ProgressBar, StatusBar, useToast } from "@/components/ui/feedback";
 import { DropZone, formatBytes } from "@/components/ui/files";
 import { Field, Input, Select, Slider } from "@/components/ui/forms";
-import { takeFor } from "@/lib/inbox";
+import { useIncoming } from "@/lib/incoming";
+import { IMAGE_ACCEPT, IMAGE_LABEL } from "@/components/pages/image-intake";
+import { publishOutput } from "@/lib/outbox";
 import { baseName, downloadBlob } from "@/lib/output";
 import { createWorkerClient, type WorkerError } from "@/lib/worker-client";
 
@@ -32,7 +34,6 @@ export default function ImageCompressor() {
   const [out, setOut] = useState<Out | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const took = useRef(false);
   const seq = useRef(0);
   const beforeUrl = useObjectUrl(file);
   const afterUrl = useObjectUrl(out?.blob ?? null);
@@ -53,12 +54,13 @@ export default function ImageCompressor() {
     setFile(f);
   }
 
+  useIncoming("image-compressor", ({ files }) => {
+    if (files[0]) take(files[0]);
+  });
+
   useEffect(() => {
-    if (took.current) return;
-    took.current = true;
-    const f = takeFor("image-compressor")?.files?.[0];
-    if (f) take(f); // eslint-disable-line react-hooks/set-state-in-effect -- one-time intake from the previous page
-  }, []);
+    publishOutput("image-compressor", out && file ? { files: [new File([out.blob], `${baseName(file.name)}-small.${EXT[fmt]}`, { type: out.blob.type })] } : null);
+  }, [out, file, fmt]);
 
   // Re-encode whenever the file or a setting changes, debounced so the slider stays smooth.
   useEffect(() => {
@@ -93,8 +95,8 @@ export default function ImageCompressor() {
       <div className="flex flex-col gap-3">
         <DropZone
           title="Drop a photo to make it smaller"
-          accept={["image/jpeg", "image/png", "image/webp", ".jpg", ".jpeg", ".png", ".webp"]}
-          acceptLabel="JPEG · PNG · WebP · up to 50 MB"
+          accept={IMAGE_ACCEPT}
+          acceptLabel={`${IMAGE_LABEL} · up to 50 MB`}
           onFiles={(f) => take(f[0])}
           onSample={async () => {
             const b = await client.call<Blob>("sample", null);
