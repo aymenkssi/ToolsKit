@@ -89,6 +89,22 @@ In Brevo, go to Senders, Domains & Dedicated IPs, add `atelino.fr` and choose Au
 | TXT | @ | SPF, as shown by Brevo. If you already have an SPF record, merge them into one: a domain may have only one SPF record. |
 | TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:you@atelino.fr`. Move to `p=quarantine` after a few weeks of clean reports. |
 
+## Search engines (after the site is live)
+
+What the site already does, checked by `e2e/seo.spec.ts`:
+- `/sitemap.xml` lists the 54 public pages (27 in English, 27 in French), each naming its twin in the other language; `/robots.txt` points to it and keeps crawlers out of `/admin/` and `/api/`.
+- Every page has its own title and a 90 to 160 character description in its language, a canonical link, `hreflang` links (en, fr, x-default) and its own social preview tags.
+- Structured data (JSON-LD): the home page describes the site; each tool page is a free `WebApplication` with its breadcrumb and its visible questions as `FAQPage`; each category lists its tools. No ratings or review counts, since there are none.
+- Personal pages (Recent, Saved, Settings), the admin, the design page, the offline page and the 404 carry `noindex`.
+- All of it uses `SITE_URL`, which the Docker build receives. A build without it would point every link at localhost.
+
+Steps for you, once https://atelino.fr answers:
+1. **Google Search Console** (search.google.com/search-console): add a **Domain** property for `atelino.fr` and prove ownership with the DNS TXT record it gives you (at your registrar). Then Sitemaps, submit `https://atelino.fr/sitemap.xml`. Use URL inspection on the home page and one tool page, and ask for indexing.
+2. **Bing Webmaster Tools** (bing.com/webmasters): import the site from Search Console, or verify the same way, and submit the sitemap. This also covers DuckDuckGo, Ecosia and Qwant, which rely partly on Bing.
+3. If you prefer a meta tag to a DNS record, put the code in `.env` as `GOOGLE_SITE_VERIFICATION` or `BING_SITE_VERIFICATION` and rebuild (`docker compose up -d --build app`): the compose file passes both to the build.
+4. Check one tool page in Google's Rich Results Test (search.google.com/test/rich-results) after launch.
+5. After two to four weeks, look at Search Console, Performance: which searches show the pages, and which pages are "Crawled, not indexed". New sites take weeks to rank; links from relevant places help most (a Product Hunt or Hacker News post, French dev or productivity forums, directories of free tools).
+
 ## Watch
 
 - [ ] **Error tracking.** No third-party tracker: the CSP blocks outside requests, and "no tracking" is a promise on the page.

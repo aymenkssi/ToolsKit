@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { FavoritesList } from "@/components/pages/tool-list";
-import { alternates, getT } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
+import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tr = await getT();
-  return { title: tr("Saved tools"), alternates: await alternates("/favorites/") };
+  return pageMeta({ title: tr("Saved tools"), description: tr("The tools you saved, kept on this device."), path: "/favorites/", noindex: true });
 }
 
 export default async function FavoritesPage() {

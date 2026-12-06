@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { AllTools } from "@/components/pages/all-tools";
 import { TOOLS } from "@/lib/registry";
-import { alternates, getT } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
+import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tr = await getT();
-  return { title: tr("All tools"), description: tr("Every Atelino tool on one page."), alternates: await alternates("/all-tools/") };
+  return pageMeta({
+    title: tr("All tools"),
+    description: tr("Every free Atelino tool on one page: {n} tools for PDFs, images, data, code, text and passwords, all running in your browser.", { n: TOOLS.length }),
+    path: "/all-tools/",
+  });
 }
 
 export default async function AllToolsPage() {

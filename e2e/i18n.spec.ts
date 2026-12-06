@@ -9,7 +9,7 @@ test.describe("I18N French and English", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("L'outil qu'il faut. Sans le piège.");
     await expect(page.getByRole("heading", { name: "Parcourir par catégorie" })).toBeVisible();
-    await expect(page).toHaveTitle(/Atelino : des outils gratuits/);
+    await expect(page).toHaveTitle(/Atelino : outils PDF, image et texte gratuits/);
     await expectAccessible(page);
   });
 

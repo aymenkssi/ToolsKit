@@ -3,17 +3,44 @@ import { LinkButton } from "@/components/ui/button";
 import { HomeDrop } from "@/components/pages/home-drop";
 import { Landing } from "@/components/pages/landing";
 import { activeCategories, categoryHref, featuredTools, toolHref, toolsIn } from "@/lib/registry";
-import { alternates, getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
+import { JsonLd, absolute, pageMeta, siteUrl } from "@/lib/seo";
 import type { Metadata } from "next";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { alternates: await alternates("/") };
+  const tr = await getT();
+  return pageMeta({
+    title: tr("Atelino: free PDF, image and text tools that run in your browser"),
+    absoluteTitle: true,
+    description: tr("Merge PDFs, shrink images, tidy JSON and more in your browser. Free, no account, no limits, and your files are never uploaded."),
+    path: "/",
+  });
 }
 
 export default async function Home() {
   const tr = await getT();
+  const locale = await getLocale();
+  const jsonLd = [
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl()}/#website`,
+      name: "Atelino",
+      url: absolute("/", locale),
+      inLanguage: locale,
+      description: tr("Merge PDFs, shrink images, tidy JSON and more in your browser. Free, no account, no limits, and your files are never uploaded."),
+      publisher: { "@id": `${siteUrl()}/#org` },
+    },
+    {
+      "@type": "Organization",
+      "@id": `${siteUrl()}/#org`,
+      name: "Atelino",
+      url: siteUrl() + "/",
+      logo: siteUrl() + "/icons/icon-512.png",
+    },
+  ];
   return (
     <div className="flex flex-col gap-12">
+      <JsonLd data={jsonLd} />
       <section className="grid gap-8 xl:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-6">
           <div>

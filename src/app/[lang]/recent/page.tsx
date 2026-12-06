@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { RecentList } from "@/components/pages/tool-list";
-import { alternates, getT } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
+import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tr = await getT();
-  return { title: tr("Recent"), alternates: await alternates("/recent/") };
+  return pageMeta({ title: tr("Recent"), description: tr("The tools you opened lately, kept on this device."), path: "/recent/", noindex: true });
 }
 
 export default async function RecentPage() {

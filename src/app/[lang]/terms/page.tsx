@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { alternates, getT } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
+import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tr = await getT();
-  return { title: tr("Terms"), alternates: await alternates("/terms/") };
+  return pageMeta({ title: tr("Terms"), description: tr("Atelino's terms of use in plain language: the tools come without warranty, and your files stay yours because they never leave your device."), path: "/terms/" });
 }
 
 export default async function TermsPage() {

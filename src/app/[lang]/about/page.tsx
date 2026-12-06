@@ -1,10 +1,11 @@
 import Link from "@/components/ui/link";
 import type { Metadata } from "next";
-import { alternates, getT } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
+import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tr = await getT();
-  return { title: tr("About"), alternates: await alternates("/about/") };
+  return pageMeta({ title: tr("About"), description: tr("Why Atelino is free with no catch, who runs it, and how its tools work on your device without uploading your files."), path: "/about/" });
 }
 
 export default async function AboutPage() {

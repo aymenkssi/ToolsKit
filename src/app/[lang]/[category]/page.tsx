@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import Link from "@/components/ui/link";
 import { ToolCard } from "@/components/ui/display";
 import { activeCategories, categoryHref, getCategory, toolHref, toolsIn } from "@/lib/registry";
-import { alternates, getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
+import { JsonLd, absolute, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { trCat, trTool } from "@/lib/i18n";
 
 export function generateStaticParams() {
@@ -13,7 +14,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[lang]/[category]">): Promise<Metadata> {
   const c = getCategory((await params).category);
   const tr = await getT();
-  return c ? { title: tr(c.title), description: tr(c.description), alternates: await alternates(categoryHref(c.slug)) } : {};
+  if (!c || !toolsIn(c.slug).length) return { robots: { index: false } };
+  return pageMeta({
+    title: tr("{title}: free, in your browser", { title: tr(c.title) }),
+    description: tr("{description} Free online tools, no sign-up, and your files never leave your device.", { description: tr(c.description) }),
+    path: categoryHref(c.slug),
+  });
 }
 
 export default async function CategoryPage({ params }: PageProps<"/[lang]/[category]">) {
@@ -24,8 +30,21 @@ export default async function CategoryPage({ params }: PageProps<"/[lang]/[categ
   const tools = toolsIn(cat.slug).map((t) => trTool(tr, t));
   if (!tools.length) notFound();
   const featured = tools.filter((t) => t.featured).slice(0, 3);
+  const locale = await getLocale();
+  const jsonLd = [
+    breadcrumbLd(locale, [
+      { name: "Atelino", path: "/" },
+      { name: cat.title, path: categoryHref(cat.slug) },
+    ]),
+    {
+      "@type": "ItemList",
+      name: cat.title,
+      itemListElement: tools.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: absolute(toolHref(t.slug), locale) })),
+    },
+  ];
   return (
     <div className="flex flex-col gap-10">
+      <JsonLd data={jsonLd} />
       <header>
         <h1 className="text-2xl">{cat.title}</h1>
         <p className="mt-2 max-w-2xl text-secondary">{cat.description}</p>

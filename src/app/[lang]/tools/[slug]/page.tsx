@@ -6,7 +6,8 @@ import { ToolActions } from "@/components/pages/tool-actions";
 import { ContinueIn } from "@/components/pages/continue-in";
 import { Workbench } from "@/tools";
 import { TOOLS, categoryHref, getCategory, getTool, toolHref } from "@/lib/registry";
-import { alternates, getLocale, getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
+import { JsonLd, absolute, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { intlLocale, trCat, trTool } from "@/lib/i18n";
 
 export function generateStaticParams() {
@@ -16,7 +17,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[lang]/tools/[slug]">): Promise<Metadata> {
   const t = getTool((await params).slug);
   const tr = await getT();
-  return t ? { title: tr(t.name), description: tr(t.short), alternates: await alternates(toolHref(t.slug)) } : {};
+  if (!t) return { robots: { index: false } };
+  return pageMeta({
+    title: tr("{name} online, free and private", { name: tr(t.name) }),
+    description: tr("{short} Free, no sign-up, and it runs in your browser: nothing is uploaded.", { short: tr(t.short) }),
+    path: toolHref(t.slug),
+  });
 }
 
 export default async function ToolPage({ params }: PageProps<"/[lang]/tools/[slug]">) {
@@ -27,8 +33,36 @@ export default async function ToolPage({ params }: PageProps<"/[lang]/tools/[slu
   const tool = trTool(tr, found);
   const cat = trCat(tr, getCategory(tool.category)!);
   const related = tool.related.map(getTool).filter((t) => !!t).map((t) => trTool(tr, t));
+  const url = absolute(toolHref(tool.slug), locale);
+  const jsonLd = [
+    {
+      "@type": "WebApplication",
+      "@id": `${url}#app`,
+      name: tool.name,
+      description: tool.short,
+      url,
+      inLanguage: locale,
+      applicationCategory: tool.category === "developer" ? "DeveloperApplication" : "UtilitiesApplication",
+      operatingSystem: "Any",
+      browserRequirements: tr("Requires a modern web browser with JavaScript."),
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+      dateModified: tool.updatedAt,
+      publisher: { "@type": "Organization", name: "Atelino", url: absolute("/", locale) },
+    },
+    breadcrumbLd(locale, [
+      { name: "Atelino", path: "/" },
+      { name: cat.title, path: categoryHref(cat.slug) },
+      { name: tool.name, path: toolHref(tool.slug) },
+    ]),
+    {
+      "@type": "FAQPage",
+      mainEntity: tool.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    },
+  ];
   return (
     <article className="flex flex-col gap-10">
+      <JsonLd data={jsonLd} />
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl break-words">{tool.name}</h1>

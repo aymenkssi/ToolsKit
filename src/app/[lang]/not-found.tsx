@@ -9,6 +9,8 @@ export default async function NotFound() {
   const tr = await getT();
   return (
     <div className="flex flex-col gap-8">
+      {/* not-found pages can't export metadata here; React places this title in the head. */}
+      <title>{`${tr("Page not found")} · Atelino`}</title>
       <div className="flex flex-col items-start gap-3">
         <SearchX className="size-8 text-muted" aria-hidden="true" />
         <h1 className="text-2xl">{tr("This page doesn't exist")}</h1>

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { alternates, getT } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
+import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tr = await getT();
-  return { title: tr("Privacy"), alternates: await alternates("/privacy/") };
+  return pageMeta({ title: tr("Privacy"), description: tr("What Atelino collects and why: your files stay on your device, visits are counted anonymously, and you can opt out."), path: "/privacy/" });
 }
 
 export default async function PrivacyPage() {

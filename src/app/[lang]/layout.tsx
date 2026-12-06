@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { LocaleProvider } from "@/lib/i18n/client";
 import { LOCALES, isLocale, makeT } from "@/lib/i18n";
+import { siteUrl } from "@/lib/seo";
 
 export function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
@@ -17,9 +18,15 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const { lang } = await params;
   const t = makeT(isLocale(lang) ? lang : "en");
   return {
-    metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
-    title: { default: t("Atelino: free file tools with no catch"), template: "%s · Atelino" },
-    description: t("Merge PDFs, shrink images and tidy JSON in your browser. Free, no account, nothing uploaded."),
+    metadataBase: new URL(siteUrl()),
+    title: { default: t("Atelino: free PDF, image and text tools that run in your browser"), template: "%s · Atelino" },
+    description: t("Merge PDFs, shrink images, tidy JSON and more in your browser. Free, no account, no limits, and your files are never uploaded."),
+    // Optional ownership proof for Google Search Console and Bing Webmaster Tools
+    // (a DNS TXT record does the same job without a variable).
+    verification: {
+      ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+      ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : {}),
+    },
     openGraph: { siteName: "Atelino", type: "website", locale: lang === "fr" ? "fr_FR" : "en_GB", images: [{ url: "/og.png", width: 1200, height: 630, alt: t("Atelino: free file tools that run on your device") }] },
     twitter: { card: "summary_large_image", images: ["/og.png"] },
     icons: { apple: "/icons/apple-touch-icon.png" },

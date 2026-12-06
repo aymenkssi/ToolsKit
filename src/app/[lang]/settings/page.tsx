@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { SettingsPanel } from "@/components/pages/settings-panel";
-import { alternates, getT } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
+import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tr = await getT();
-  return { title: tr("Settings"), alternates: await alternates("/settings/") };
+  return pageMeta({ title: tr("Settings"), description: tr("Your Atelino preferences, kept on this device."), path: "/settings/", noindex: true });
 }
 
 export default async function SettingsPage() {

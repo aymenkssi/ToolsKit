@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/pages/contact-form";
-import { alternates, getT } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
+import { pageMeta } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tr = await getT();
-  return { title: tr("Contact and tool requests"), alternates: await alternates("/contact/") };
+  return pageMeta({ title: tr("Contact and tool requests"), description: tr("Suggest a new tool, report a problem or ask a question. Your message goes to the person who runs Atelino."), path: "/contact/" });
 }
 
 export default async function ContactPage() {

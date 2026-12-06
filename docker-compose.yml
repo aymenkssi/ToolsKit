@@ -30,6 +30,8 @@ services:
       context: .
       args:
         SITE_URL: ${SITE_URL:-https://atelino.fr}
+        GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+        BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
     container_name: atelino-app
     restart: always
     env_file:
