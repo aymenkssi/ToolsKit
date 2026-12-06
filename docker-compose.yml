@@ -12,6 +12,11 @@ services:
     image: mongo:7
     container_name: atelino-mongodb
     restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?set MONGO_ROOT_USER in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
@@ -34,6 +39,12 @@ services:
         BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
     container_name: atelino-app
     restart: always
+    # Logs are capped at 30 MB per container so they cannot fill the disk.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     env_file:
       - .env
     environment:

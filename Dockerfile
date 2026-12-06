@@ -20,7 +20,7 @@ ENV SITE_URL=$SITE_URL \
     GOOGLE_SITE_VERIFICATION=$GOOGLE_SITE_VERIFICATION \
     BING_SITE_VERIFICATION=$BING_SITE_VERIFICATION \
     NEXT_TELEMETRY_DISABLED=1
-RUN npm run build && npm prune --omit=dev --no-audit --no-fund
+RUN npm run build && npm prune --omit=dev --no-audit --no-fund && rm -rf .next/cache && npm cache clean --force
 
 FROM node:22-alpine AS run
 WORKDIR /app
