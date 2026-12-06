@@ -59,3 +59,13 @@ describe("search", () => {
   });
   it("returns nothing for nonsense", () => expect(searchTools("zzqqxx")).toEqual([]));
 });
+
+import { isKnownPath } from "../paths";
+describe("isKnownPath", () => {
+  it("knows real pages", () => {
+    for (const p of ["/", "/pdf/", "/tools/merge-pdf/", "/all-tools/", "/about"]) expect(isKnownPath(p), p).toBe(true);
+  });
+  it("rejects unknown ones, including empty categories and extra segments", () => {
+    for (const p of ["/nope/", "/media/", "/tools/", "/tools/abc/", "/pdf/extra/", "/tools/merge-pdf/extra/"]) expect(isKnownPath(p), p).toBe(false);
+  });
+});

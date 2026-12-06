@@ -1,18 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { TOOLS } from "@/lib/registry";
+import { MISSING_PATH, isKnownPath } from "@/lib/paths";
 
-// Unknown tool slugs must answer 404, not a 200 page that says "not found"
-// (search engines treat that as a soft 404). Partial prerendering sends the
-// tool page shell before the slug is checked, so the check happens here.
-const SLUGS = new Set(TOOLS.map((t) => t.slug));
-
+// Unknown pages must answer 404, not a 200 page that says "not found" (search
+// engines call that a soft 404). With partial prerendering, the dynamic routes
+// /[category]/ and /tools/[slug]/ can start streaming a 200 before the page
+// decides the slug is unknown, so the check happens here, before rendering.
 export function proxy(request: NextRequest) {
-  const slug = request.nextUrl.pathname.split("/")[2];
-  if (slug && !SLUGS.has(slug)) {
-    // Any unknown top-level path renders the app's not-found page with a 404 status.
-    return NextResponse.rewrite(new URL("/__missing__/", request.url));
-  }
-  return NextResponse.next();
+  if (isKnownPath(request.nextUrl.pathname)) return NextResponse.next();
+  return NextResponse.rewrite(new URL(MISSING_PATH, request.url));
 }
 
-export const config = { matcher: ["/tools/:slug/"] };
+export const config = {
+  // Skip Next internals, the API and any path with a file extension.
+  matcher: ["/((?!_next/|api/|.*\\.[a-zA-Z0-9]+$).*)"],
+};

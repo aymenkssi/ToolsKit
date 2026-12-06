@@ -10,6 +10,7 @@ import { Badge, Breadcrumb, NavItem } from "@/components/ui/display";
 import { ToastProvider } from "@/components/ui/feedback";
 import { CommandPalette, SearchTrigger, type PaletteItem } from "@/components/ui/overlays";
 import { activeCategories, categoryHref, getCategory, getTool, toolHref, toolsIn, TOOLS } from "@/lib/registry";
+import { isKnownPath } from "@/lib/paths";
 import { searchTools, suggestedTools } from "@/lib/search";
 import { prefsStore, recentsStore, resolveTheme, setTheme } from "@/lib/stores";
 import { Logo } from "./logo";
@@ -84,7 +85,9 @@ function TopCrumbs() {
   const path = usePathname() ?? "/";
   const parts = path.split("/").filter(Boolean);
   const items: { href?: string; label: string }[] = [{ href: "/", label: "ToolsKit" }];
-  if (parts[0] === "tools" && parts[1]) {
+  if (!isKnownPath(path)) {
+    items.push({ label: "Not found" });
+  } else if (parts[0] === "tools" && parts[1]) {
     const t = getTool(parts[1]);
     const c = t && getCategory(t.category);
     if (c) items.push({ href: categoryHref(c.slug), label: c.title });
