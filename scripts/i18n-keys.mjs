@@ -8,7 +8,7 @@ export function sourceKeys(root = "src") {
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
-      if (e.isDirectory()) { if (!p.includes("__tests__") && !p.endsWith(path.join("lib", "i18n")) && !p.endsWith(path.join("app", "[lang]", "design"))) walk(p); continue; }
+      if (e.isDirectory()) { if (!p.includes("__tests__") && !p.endsWith(path.join("lib", "i18n")) && !p.endsWith(path.join("app", "[lang]", "design-system"))) walk(p); continue; }
       if (!/\.(tsx?|mjs)$/.test(e.name)) continue;
       const s = fs.readFileSync(p, "utf8");
       for (const m of s.matchAll(/\b(?:t|tr|msg)\(\s*("(?:[^"\\]|\\.)*")/g)) keys.add(JSON.parse(m[1]));

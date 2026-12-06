@@ -47,6 +47,35 @@ async function encode({ file, type, quality, maxWidth, width: w, height: h }: En
   return { blob, width, height, originalWidth, originalHeight };
 }
 
+type TransformIn = { file: Blob; type: string; quality: number; crop?: { x: number; y: number; w: number; h: number }; turns?: number; flipH?: boolean; flipV?: boolean };
+
+/** Crop, then quarter turns, then mirror, as seen on screen. */
+async function transform({ file, type, quality, crop, turns = 0, flipH, flipV }: TransformIn) {
+  const bmp = await open(file);
+  const x = Math.max(0, Math.min(bmp.width - 1, Math.round(crop?.x ?? 0)));
+  const y = Math.max(0, Math.min(bmp.height - 1, Math.round(crop?.y ?? 0)));
+  const w = Math.max(1, Math.min(bmp.width - x, Math.round(crop?.w ?? bmp.width)));
+  const h = Math.max(1, Math.min(bmp.height - y, Math.round(crop?.h ?? bmp.height)));
+  const q = ((turns % 4) + 4) % 4;
+  const width = q % 2 ? h : w;
+  const height = q % 2 ? w : h;
+  const canvas = new OffscreenCanvas(width, height);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw { code: "unsupported", message: "Your browser can't draw images in the background." };
+  if (type === "image/jpeg") {
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, width, height);
+  }
+  ctx.translate(width / 2, height / 2);
+  ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+  ctx.rotate((q * Math.PI) / 2);
+  ctx.drawImage(bmp, x, y, w, h, -w / 2, -h / 2, w, h);
+  bmp.close();
+  const blob = await canvas.convertToBlob({ type, quality: quality / 100 });
+  if (blob.type !== type) throw { code: "unsupported", message: `Your browser can't save ${type.split("/")[1].toUpperCase()} files. Pick another format.` };
+  return { blob, width, height };
+}
+
 /** Which formats this browser can write. Canvas falls back to PNG for ones it can't. */
 async function formats() {
   const c = new OffscreenCanvas(2, 2);
@@ -88,6 +117,7 @@ self.onmessage = async (e: MessageEvent<Msg>) => {
   const { id, type, payload } = e.data;
   try {
     if (type === "encode") post({ id, result: await encode(payload as EncodeIn) });
+    else if (type === "transform") post({ id, result: await transform(payload as TransformIn) });
     else if (type === "probe") post({ id, result: await probe(payload as Blob) });
     else if (type === "formats") post({ id, result: await formats() });
     else if (type === "sample") post({ id, result: await sample() });

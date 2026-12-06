@@ -6,6 +6,8 @@
   --color-bg: var(--tk-bg);
   --color-surface: var(--tk-surface);
   --color-surface-2: var(--tk-surface-2);
+  --color-paper: var(--tk-paper);
+  --color-highlight: var(--tk-highlight);
   --color-border: var(--tk-border);
   --color-border-strong: var(--tk-border-strong);
   --color-border-input: var(--tk-border-input);

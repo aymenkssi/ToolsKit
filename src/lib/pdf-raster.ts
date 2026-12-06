@@ -19,21 +19,26 @@ export function loadPdfJs() {
 export type PageImage = { jpeg: Uint8Array; width: number; height: number };
 const ASSETS = "/vendor/pdfjs/";
 
-export async function rasterize(
-  bytes: ArrayBuffer,
-  { dpi, quality }: { dpi: number; quality: number },
-  { onProgress, signal }: { onProgress?: (p: number) => void; signal?: AbortSignal } = {},
-): Promise<PageImage[]> {
-  const pdfjs = await loadPdfJs();
-  const task = pdfjs.getDocument({
-    data: new Uint8Array(bytes),
+/** pdf.js settings: every font, colour profile and decoder comes from our own origin. */
+export function docParams(bytes: ArrayBuffer | Uint8Array) {
+  return {
+    data: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes),
     cMapUrl: ASSETS + "cmaps/",
     cMapPacked: true,
     standardFontDataUrl: ASSETS + "standard_fonts/",
     wasmUrl: ASSETS + "wasm/",
     iccUrl: ASSETS + "iccs/",
     disableWorkerRendering: true,
-  });
+  };
+}
+
+export async function rasterize(
+  bytes: ArrayBuffer,
+  { dpi, quality }: { dpi: number; quality: number },
+  { onProgress, signal }: { onProgress?: (p: number) => void; signal?: AbortSignal } = {},
+): Promise<PageImage[]> {
+  const pdfjs = await loadPdfJs();
+  const task = pdfjs.getDocument(docParams(bytes));
   const doc = await task.promise;
   const canvas = document.createElement("canvas");
   const out: PageImage[] = [];

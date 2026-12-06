@@ -7,7 +7,8 @@ test.describe("F04 browse to a tool", () => {
     await page.getByRole("link", { name: "PDF tools" }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "PDF tools" })).toBeVisible();
     await expectAccessible(page);
-    await page.getByRole("main").getByRole("link", { name: "Merge PDF" }).click();
+    // Merge PDF is in the "popular" row and in the full list: either link will do.
+    await page.getByRole("main").getByRole("link", { name: "Merge PDF" }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "Merge PDF" })).toBeVisible();
     // The sidebar shows where we are.
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /PDF/ })).toHaveAttribute("aria-current", "page");

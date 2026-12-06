@@ -4,6 +4,8 @@
     "bg": "#121012",
     "surface": "#1b181b",
     "surface-2": "#1f2422",
+    "paper": "#ffffff",
+    "highlight": "#ffe066",
     "border": "#2e3532",
     "border-strong": "#7f8984",
     "border-input": "#7a8580",

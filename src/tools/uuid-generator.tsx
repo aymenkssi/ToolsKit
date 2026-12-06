@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, Download, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusBar, useToast } from "@/components/ui/feedback";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/forms";
@@ -21,24 +21,20 @@ export default function UuidGenerator() {
   const [count, setCount] = useState(5);
   const [upper, setUpper] = useState(false);
   const [hyphens, setHyphens] = useState(true);
-  const [ids, setIds] = useState<string[]>([]);
+  // Set by "Make new ones": a fresh set, and the clock v7 IDs start from.
+  const [draw, setDraw] = useState(() => ({ at: Date.now() }));
 
-  const make = useCallback(() => {
+  const ids = useMemo(() => {
     const out: string[] = [];
     for (let i = 0; i < count; i++) {
       // v7 IDs made in the same millisecond still sort in order: add i to the clock.
-      let id = version === "4" ? uuidV4() : uuidV7(Date.now() + i);
+      let id = version === "4" ? uuidV4() : uuidV7(draw.at + i);
       if (!hyphens) id = id.replace(/-/g, "");
       if (upper) id = id.toUpperCase();
       out.push(id);
     }
-    setIds(out);
-  }, [count, version, upper, hyphens]);
-
-  // Make a fresh set whenever an option changes, and on first load.
-  useEffect(() => {
-    make();
-  }, [make]);
+    return out;
+  }, [count, version, upper, hyphens, draw]);
 
   const text = ids.join("\n");
   useEffect(() => {
@@ -58,7 +54,7 @@ export default function UuidGenerator() {
         <Checkbox className="pb-2" label={tr("Hyphens")} checked={hyphens} onChange={(e) => setHyphens(e.target.checked)} />
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" icon={<RefreshCw className="size-4" aria-hidden="true" />} onClick={() => { make(); trackToolUse("uuid-generator"); }}>{tr("Make new ones")}</Button>
+        <Button variant="secondary" icon={<RefreshCw className="size-4" aria-hidden="true" />} onClick={() => { setDraw({ at: Date.now() }); trackToolUse("uuid-generator"); }}>{tr("Make new ones")}</Button>
         <Button variant="primary" icon={<Copy className="size-4" aria-hidden="true" />} onClick={async () => {
           const ok = await copyText(text);
           toast(ok ? tr("Copied to clipboard") : tr("Your browser blocked copying."), ok ? "success" : "error");

@@ -2,6 +2,8 @@
 // PDF work off the main thread: inspect, merge, split, compress, and make sample files.
 import { PDFDocument, PDFName, StandardFonts, rgb } from "pdf-lib";
 import { zipSync } from "fflate";
+import { addNumbers, applyEdits, imagesToPdf, organize, watermark } from "@/lib/pdf-ops";
+import type { EditItem, ImagesIn, NumbersIn, OrganizeIn, WatermarkIn } from "@/lib/pdf-edit";
 
 type Msg = { id: number; type: string; payload: unknown };
 
@@ -129,6 +131,22 @@ self.onmessage = async (e: MessageEvent<Msg>) => {
       post({ id, result: r }, [r.bytes.buffer]);
     } else if (type === "split") {
       const r = await split(id, payload as SplitIn);
+      post({ id, result: r }, [r.bytes.buffer]);
+    } else if (type === "edit") {
+      const { bytes, items } = payload as { bytes: ArrayBuffer; items: EditItem[] };
+      const r = await applyEdits(bytes, items);
+      post({ id, result: r }, [r.bytes.buffer]);
+    } else if (type === "organize") {
+      const r = await organize(payload as OrganizeIn);
+      post({ id, result: r }, [r.bytes.buffer]);
+    } else if (type === "numbers") {
+      const r = await addNumbers(payload as NumbersIn);
+      post({ id, result: r }, [r.bytes.buffer]);
+    } else if (type === "watermark") {
+      const r = await watermark(payload as WatermarkIn);
+      post({ id, result: r }, [r.bytes.buffer]);
+    } else if (type === "images") {
+      const r = await imagesToPdf(payload as ImagesIn, (p) => post({ id, progress: p }));
       post({ id, result: r }, [r.bytes.buffer]);
     } else if (type === "sample") {
       const { pages, title } = payload as { pages: number; title: string };

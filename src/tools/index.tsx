@@ -47,6 +47,18 @@ const WORKBENCHES: Record<string, ComponentType> = {
   "text-diff": dynamic(() => import("./text-diff"), { ssr: false, loading: Loading }),
   "lorem-ipsum": dynamic(() => import("./lorem-ipsum"), { ssr: false, loading: Loading }),
   "color-converter": dynamic(() => import("./color-converter"), { ssr: false, loading: Loading }),
+  "edit-pdf": dynamic(() => import("./edit-pdf"), { ssr: false, loading: Loading }),
+  "sign-pdf": dynamic(() => import("./sign-pdf"), { ssr: false, loading: Loading }),
+  "organize-pdf": dynamic(() => import("./organize-pdf"), { ssr: false, loading: Loading }),
+  "rotate-pdf": dynamic(() => import("./rotate-pdf"), { ssr: false, loading: Loading }),
+  "delete-pdf-pages": dynamic(() => import("./delete-pdf-pages"), { ssr: false, loading: Loading }),
+  "pdf-to-jpg": dynamic(() => import("./pdf-to-jpg"), { ssr: false, loading: Loading }),
+  "jpg-to-pdf": dynamic(() => import("./jpg-to-pdf"), { ssr: false, loading: Loading }),
+  "add-page-numbers": dynamic(() => import("./add-page-numbers"), { ssr: false, loading: Loading }),
+  "watermark-pdf": dynamic(() => import("./watermark-pdf"), { ssr: false, loading: Loading }),
+  "pdf-to-text": dynamic(() => import("./pdf-to-text"), { ssr: false, loading: Loading }),
+  "crop-image": dynamic(() => import("./crop-image"), { ssr: false, loading: Loading }),
+  "rotate-image": dynamic(() => import("./rotate-image"), { ssr: false, loading: Loading }),
 };
 
 export function Workbench({ slug }: { slug: string }) {

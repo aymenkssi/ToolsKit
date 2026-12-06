@@ -4,6 +4,8 @@
   --tk-bg: #f8f7f8;
   --tk-surface: #ffffff;
   --tk-surface-2: #efedef;
+  --tk-paper: #ffffff;
+  --tk-highlight: #ffe066;
   --tk-border: #d8d4d8;
   --tk-border-strong: #6b736f;
   --tk-border-input: #7a827e;
@@ -59,6 +61,8 @@
   --tk-bg: #121012;
   --tk-surface: #1b181b;
   --tk-surface-2: #1f2422;
+  --tk-paper: #ffffff;
+  --tk-highlight: #ffe066;
   --tk-border: #2e3532;
   --tk-border-strong: #7f8984;
   --tk-border-input: #7a8580;
