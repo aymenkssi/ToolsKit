@@ -1,4 +1,17 @@
-# Brand: Plainbench
+# Brand: Atelino
+
+**Name decision (owner, 2026-12-06): Atelino, on atelino.fr.**
+- Plainbench below was the first recommendation. The owner chose Atelino, from the second shortlist ("atelier": a workshop, which fits the bench mark), for a French-speaking audience.
+- **Atelino checks, 2026-12-06:**
+  - atelino.fr: AFNIC RDAP, no record.
+  - atelino.com: registered.
+  - atelino.net and atelino.app: no record.
+  - App Store: no app of that name.
+  - The web: no product named Atelino.
+  - **Watch:** "Atelio Chiffrage" and "Atelio Pro" are garage quoting and management software, a different trade but a close name. Ask a trademark professional to check this.
+- **To run:** the INPI (France), EUIPO, WIPO and USPTO trademark searches in classes 9 and 42, Google Play, and the handles.
+- The palette, logo brief and voice below are unchanged. Read "Plainbench" in them as "Atelino".
+
 
 The angle comes from `fixes.md` (option A): free tools with no catch, because files never leave the device.
 

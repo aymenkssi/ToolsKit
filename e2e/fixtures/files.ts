@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-const dir = join(tmpdir(), "plainbench-e2e");
+const dir = join(tmpdir(), "atelino-e2e");
 mkdirSync(dir, { recursive: true });
 
 export async function pdf(name: string, pages: number) {

@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <p>Your saved tools, your recent tools and your theme are stored in your browser&apos;s local storage. You can clear them from Settings at any time.</p>
       <p>When you send a result from one tool to the next, the file is kept in your browser&apos;s own database until the next tool opens it, then deleted. Anything left there is deleted after an hour. The site&apos;s pages and scripts are also saved by your browser so the tools work offline; no file you open is saved this way.</p>
       <h2 className="mt-2 text-lg text-text">Statistics</h2>
-      <p>Plainbench collects no usage statistics and sets no tracking cookies.</p>
+      <p>Atelino collects no usage statistics and sets no tracking cookies.</p>
       <h2 className="mt-2 text-lg text-text">Contact form</h2>
       <p>If you write to us, your name, email and message are sent to us by email so we can reply. They are not added to any list.</p>
       <h2 className="mt-2 text-lg text-text">Who handles data for us</h2>

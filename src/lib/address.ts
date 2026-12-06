@@ -1,5 +1,5 @@
 // Email addresses from environment variables, for the contact route.
-/** "Plainbench <hello@example.com>" or "hello@example.com" -> { name?, email }. */
+/** "Atelino <hello@example.com>" or "hello@example.com" -> { name?, email }. */
 export function parseAddress(value: string | undefined): { email: string; name?: string } | null {
   const v = value?.trim();
   if (!v) return null;

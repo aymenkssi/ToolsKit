@@ -72,7 +72,7 @@ function Demo() {
     <main className="mx-auto max-w-[var(--tk-content-max)] px-4 py-8 lg:px-7">
       <header className="flex flex-wrap items-start justify-between gap-4 pb-6">
         <div>
-          <Breadcrumb items={[{ href: "/", label: "Plainbench" }, { label: "Design system" }]} />
+          <Breadcrumb items={[{ href: "/", label: "Atelino" }, { label: "Design system" }]} />
           <h1 className="mt-3 text-2xl">Design system</h1>
           <p className="mt-1 text-secondary">Every primitive and its states. The colours are placeholders until the rebrand.</p>
         </div>
@@ -178,10 +178,10 @@ function Demo() {
           </Field>
           <Slider label="Quality" value={quality} min={10} max={100} format={(v) => `${v}%`} onChange={(e) => setQuality(Number(e.target.value))} />
           <Field label="Input">
-            {({ id }) => <Textarea id={id} mono rows={5} defaultValue={'{\n  "name": "Plainbench",\n  "local": true\n}'} />}
+            {({ id }) => <Textarea id={id} mono rows={5} defaultValue={'{\n  "name": "Atelino",\n  "local": true\n}'} />}
           </Field>
           <Field label="Output">
-            {({ id }) => <Textarea id={id} mono rows={5} readOnly value={'{"name":"Plainbench","local":true}'} />}
+            {({ id }) => <Textarea id={id} mono rows={5} readOnly value={'{"name":"Atelino","local":true}'} />}
           </Field>
         </div>
       </Section>

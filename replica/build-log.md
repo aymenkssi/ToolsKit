@@ -62,3 +62,4 @@ memory (fast, never stored). IndexedDB is used for tool-to-tool hand-off,
 where the plan put it.
 | brand | 2026-12-06 | done | Plainbench name, plum palette, interim bench mark, 11 strings rewritten, sweep clean | trademark and handle checks still to run; logo is interim |
 | launch | 2026-12-06 | done | landing sections on home, pricing (free), store listing passes listing.py, launch plan | Smallpdf pricing not read; fixes #1 #3 #8 to build before posting |
+| rename | 2026-12-06 | done | Atelino on atelino.fr, owner's choice; OG image redone; 125 e2e pass, sweep clean | INPI/EUIPO checks to run; Atelio name is close |

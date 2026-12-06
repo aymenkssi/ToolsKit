@@ -24,7 +24,7 @@ Read on 2026-12-06 from the public pricing pages. Prices change; check again bef
 What this shows:
 - The paid market charges about $5–9 a month for limits lifted.
 - The free and open browser tools charge nothing and ask for donations.
-- Plainbench sits with the free tools, and makes "no catch" the point.
+- Atelino sits with the free tools, and makes "no catch" the point.
 
 ## What reviewers said about price and billing (from `feedback.md`)
 
@@ -43,7 +43,7 @@ Owner's decision (2026-12-06): **the whole site is free at launch, with no accou
 
 - **One tier: Free.** No account, no card, no trial, no caps, no ads, no tracking.
 - **The promise:** a tool that is free today stays free. This is on the home page FAQ. Don't make the promise bigger than that.
-- **Optional, later: "Support Plainbench".** A voluntary payment, linked from the About page only:
+- **Optional, later: "Support Atelino".** A voluntary payment, linked from the About page only:
   - no perks, no nag screens, never shown inside a tool;
   - a one-off amount by default.
   - Monthly only if the person picks it, and then:
@@ -58,10 +58,10 @@ Keep it to one tier. A second tier means deciding what to hold back, and holding
 
 | product | price | type |
 | --- | --- | --- |
-| Support Plainbench | $5, $10, $25 | one-time (Payment Link with "customer chooses amount" is simpler) |
-| Support Plainbench monthly | $3 | recurring monthly, opt-in only |
+| Support Atelino | $5, $10, $25 | one-time (Payment Link with "customer chooses amount" is simpler) |
+| Support Atelino monthly | $3 | recurring monthly, opt-in only |
 
 - Turn on the customer portal with cancel enabled.
-- Use Stripe Payment Links or Checkout. Plainbench never touches card data, and the site needs no account system.
+- Use Stripe Payment Links or Checkout. Atelino never touches card data, and the site needs no account system.
 - The CSP will need `https://checkout.stripe.com` only in `form-action` or as a link target. Pages are not loading anything from Stripe.
 - Payments count as income. Check the tax and registration side for your country before turning this on.

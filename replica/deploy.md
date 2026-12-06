@@ -1,4 +1,4 @@
-# Deploy checklist: Plainbench
+# Deploy checklist: Atelino
 
 Date: 2026-12-06. Commit: the one that adds this file, on `claude/practical-brahmagupta-gnz873`.
 
@@ -20,10 +20,10 @@ Date: 2026-12-06. Commit: the one that adds this file, on `claude/practical-brah
 - [x] **Account deletion works:** not applicable, there are no accounts. Settings, "Clear local data", removes everything the browser keeps.
 - [x] **Cookie banner:** not needed. No cookies are set; preferences live in local storage and are strictly functional.
 - [x] **Favicon, titles, OG image, emails, app icon are yours:**
-  - Plainbench name everywhere.
+  - Atelino name everywhere.
   - Interim bench mark in the favicon and PWA icons.
   - New `public/og.png` (1200×630).
-  - The contact email subject reads "[Plainbench]".
+  - The contact email subject reads "[Atelino]".
   - **Note:** set `SITE_URL` on the host, or the social preview link points at localhost.
 
 ## Production
@@ -33,10 +33,10 @@ Date: 2026-12-06. Commit: the one that adds this file, on `claude/practical-brah
 
   | name | value | when |
   | --- | --- | --- |
-  | `SITE_URL` | `https://plainbench.app` (or the domain you buy) | before the first production build |
+  | `SITE_URL` | `https://atelino.fr` (or the domain you buy) | before the first production build |
   | `BREVO_API_KEY` | from Brevo, SMTP & API, API keys | when you do email (you chose later) |
   | `CONTACT_TO` | the inbox that receives messages | same |
-  | `CONTACT_FROM` | `Plainbench <hello@plainbench.app>`, an address on the verified domain | same |
+  | `CONTACT_FROM` | `Atelino <hello@atelino.fr>`, an address on the verified domain | same |
 
   Until the three Brevo variables are set, the contact form says "The contact form isn't set up yet." Nothing else is affected, so the site can launch without them.
 - [x] **Stripe live:** not applicable. Free, no payments.
@@ -59,7 +59,7 @@ Netlify or Cloudflare Pages also run Next.js, but check their support for Next 1
 
 ## Domain
 
-The registry had no record of `plainbench.app` on 2026-12-06, so it is likely free. Buy it at any registrar. `.app` domains are HTTPS-only (HSTS preloaded); Vercel issues the certificate automatically.
+Chosen by the owner on 2026-12-06: **atelino.fr**. The AFNIC registry had no record of it that day, so it is likely free. Buy it at any registrar accredited for .fr. The holder must live in, or be a company in, the EU (or Iceland, Liechtenstein, Norway or Switzerland). Vercel issues the HTTPS certificate automatically.
 
 | record | name | value |
 | --- | --- | --- |
@@ -67,19 +67,19 @@ The registry had no record of `plainbench.app` on 2026-12-06, so it is likely fr
 | CNAME | www | `cname.vercel-dns.com` (or the value Vercel shows) |
 | TXT | as Vercel asks | only if Vercel asks to verify the domain |
 
-- **Canonical host:** `plainbench.app`, the apex. Add `www.plainbench.app` in Vercel too and set it to redirect to the apex (308).
+- **Canonical host:** `atelino.fr`, the apex. Add `www.atelino.fr` in Vercel too and set it to redirect to the apex (308).
 - **HTTPS:** automatic on Vercel. Check that the padlock appears and http:// redirects.
 
 ### Email DNS (when you turn on contact email)
 
-In Brevo, go to Senders, Domains & Dedicated IPs, add `plainbench.app` and choose Authenticate. **Copy every value from Brevo's screen**; don't type them from here.
+In Brevo, go to Senders, Domains & Dedicated IPs, add `atelino.fr` and choose Authenticate. **Copy every value from Brevo's screen**; don't type them from here.
 
 | type | name | value |
 | --- | --- | --- |
 | TXT | @ | Brevo's domain verification code (`brevo-code:…`) |
 | CNAME or TXT | the DKIM names Brevo shows | Brevo's DKIM values |
 | TXT | @ | SPF, as shown by Brevo. If you already have an SPF record, merge them into one: a domain may have only one SPF record. |
-| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:you@plainbench.app`. Move to `p=quarantine` after a few weeks of clean reports. |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:you@atelino.fr`. Move to `p=quarantine` after a few weeks of clean reports. |
 
 ## Watch
 
@@ -88,9 +88,9 @@ In Brevo, go to Senders, Domains & Dedicated IPs, add `plainbench.app` and choos
   - Use the Playwright suite against previews.
   - "Report a problem" (fix #8) is the user-facing channel.
 - [ ] **Uptime checks.** An external monitor (any uptime service; its checks don't touch the CSP) on:
-  - `https://plainbench.app/`;
-  - `https://plainbench.app/tools/merge-pdf/`;
-  - `https://plainbench.app/sw.js`.
+  - `https://atelino.fr/`;
+  - `https://atelino.fr/tools/merge-pdf/`;
+  - `https://atelino.fr/sw.js`.
   - Alert to your email or phone.
 - [x] **Analytics:** none, on purpose (pricing.md and the landing page say "no tracking"). Vercel's request counts are enough for week one.
 - [ ] **Core flow on the live site:**

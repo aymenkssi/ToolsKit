@@ -8,16 +8,16 @@
     "Sejda"
   ],
   "app_store": {
-    "name": "Plainbench: PDF & Image Tools",
+    "name": "Atelino: PDF & Image Tools",
     "subtitle": "Private file tools, offline",
     "promotional_text": "Merge PDFs, shrink photos and convert images on your device. No account, no trial and no limits. Your files never leave your phone.",
-    "description": "Plainbench is a set of small tools for the files you deal with every day. Every tool runs on your device, so your files are never uploaded.\n\nIt is free with no catch: no account, no trial that turns into a bill, no cap on files or downloads, and no ads.\n\nWhat you can do:\n- Merge PDFs in the order you choose\n- Compress a PDF and see the new size before you save\n- Split a PDF by page ranges\n- Shrink, resize and convert photos (JPEG, PNG, WebP, AVIF)\n- Remove hidden photo data, including location\n- Format JSON, convert CSV and JSON, decode JWTs, test regular expressions\n- Count words, make strong passwords and QR codes\n\nWorks offline. After the first visit every tool is saved on your device. Turn off the connection and it still works.\n\nSays what it does. Compress PDF won't give you a bigger file. Remove Metadata shows what it found before it removes it.",
+    "description": "Atelino is a set of small tools for the files you deal with every day. Every tool runs on your device, so your files are never uploaded.\n\nIt is free with no catch: no account, no trial that turns into a bill, no cap on files or downloads, and no ads.\n\nWhat you can do:\n- Merge PDFs in the order you choose\n- Compress a PDF and see the new size before you save\n- Split a PDF by page ranges\n- Shrink, resize and convert photos (JPEG, PNG, WebP, AVIF)\n- Remove hidden photo data, including location\n- Format JSON, convert CSV and JSON, decode JWTs, test regular expressions\n- Count words, make strong passwords and QR codes\n\nWorks offline. After the first visit every tool is saved on your device. Turn off the connection and it still works.\n\nSays what it does. Compress PDF won't give you a bigger file. Remove Metadata shows what it found before it removes it.",
     "keywords": "merge,compress,split,resize,convert,jpeg,webp,photo,metadata,json,csv,qr,png,avif,password",
     "whats_new": "First release."
   },
   "google_play": {
-    "title": "Plainbench: PDF & Image Tools",
+    "title": "Atelino: PDF & Image Tools",
     "short_description": "Merge PDFs and shrink photos on your phone. No account, no uploads, no limits.",
-    "full_description": "Plainbench is a set of small tools for the files you deal with every day. Every tool runs on your device, so your files are never uploaded.\n\nIt is free with no catch: no account, no trial that turns into a bill, no cap on files or downloads, and no ads.\n\nMerge, compress and split PDFs. Shrink, resize and convert photos. Remove hidden photo data, including location. Format JSON, convert CSV, decode JWTs, test regular expressions, count words, make passwords and QR codes.\n\nWorks offline after the first visit."
+    "full_description": "Atelino is a set of small tools for the files you deal with every day. Every tool runs on your device, so your files are never uploaded.\n\nIt is free with no catch: no account, no trial that turns into a bill, no cap on files or downloads, and no ads.\n\nMerge, compress and split PDFs. Shrink, resize and convert photos. Remove hidden photo data, including location. Format JSON, convert CSV, decode JWTs, test regular expressions, count words, make passwords and QR codes.\n\nWorks offline after the first visit."
   }
 }

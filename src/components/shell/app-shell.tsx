@@ -59,7 +59,7 @@ function SidebarBody({ onNavigate, onSearch }: { onNavigate?: () => void; onSear
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-[var(--tk-topbar)] shrink-0 items-center border-b border-border px-4">
-        <Link href="/" className="rounded-md" onClick={onNavigate} aria-label="Plainbench home">
+        <Link href="/" className="rounded-md" onClick={onNavigate} aria-label="Atelino home">
           <Logo />
         </Link>
       </div>
@@ -85,7 +85,7 @@ function SidebarBody({ onNavigate, onSearch }: { onNavigate?: () => void; onSear
 function TopCrumbs() {
   const path = usePathname() ?? "/";
   const parts = path.split("/").filter(Boolean);
-  const items: { href?: string; label: string }[] = [{ href: "/", label: "Plainbench" }];
+  const items: { href?: string; label: string }[] = [{ href: "/", label: "Atelino" }];
   if (!isKnownPath(path)) {
     items.push({ label: "Not found" });
   } else if (parts[0] === "tools" && parts[1]) {
@@ -101,7 +101,7 @@ function TopCrumbs() {
     };
     items.push({ label: c?.title ?? names[parts[0]] ?? "Not found" });
   }
-  if (items.length === 1) return <span className="text-sm font-semibold">Plainbench</span>;
+  if (items.length === 1) return <span className="text-sm font-semibold">Atelino</span>;
   return <Breadcrumb items={items} />;
 }
 
@@ -225,7 +225,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
               <FooterCol title="Categories" links={activeCategories().map((c) => ({ href: categoryHref(c.slug), label: c.title }))} />
               <FooterCol title="Popular" links={suggestedTools(4).map((t) => ({ href: toolHref(t.slug), label: t.name }))} />
-              <FooterCol title="Plainbench" links={[{ href: "/all-tools/", label: "All tools" }, ...FOOTER_LINKS, { href: "/terms/", label: "Terms" }]} />
+              <FooterCol title="Atelino" links={[{ href: "/all-tools/", label: "All tools" }, ...FOOTER_LINKS, { href: "/terms/", label: "Terms" }]} />
             </div>
           </footer>
         </div>

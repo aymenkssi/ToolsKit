@@ -26,7 +26,7 @@ From the research:
 
 Lead with the fix, not the tool count:
 
-> **Show HN: Plainbench – PDF and image tools that run on your device, free with no catch**
+> **Show HN: Atelino – PDF and image tools that run on your device, free with no catch**
 >
 > No account, no trial, no caps, no ads. Every tool runs in your browser; the page's security policy stops it contacting any other site, and after one visit it works with the Wi-Fi off, which is the easiest way to check it isn't uploading anything. Compress PDF shows the new size before you download and refuses to give you a bigger file. Remove Metadata shows what it found, location included, before removing it. Fill and sign, and real redaction, are next. Tell me which first.
 

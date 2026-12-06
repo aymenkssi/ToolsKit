@@ -58,7 +58,7 @@ export async function POST(req: Request) {
       sender: from,
       to: [to],
       replyTo: name ? { email, name } : { email },
-      subject: `[Plainbench] ${kind === "tool-request" ? "Tool request" : "Message"} from ${name || email}`,
+      subject: `[Atelino] ${kind === "tool-request" ? "Tool request" : "Message"} from ${name || email}`,
       textContent: `${message}\n\n— ${name || "(no name)"} <${email}>`,
     }),
   });

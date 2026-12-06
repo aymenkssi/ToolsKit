@@ -4,8 +4,8 @@ import tokens from "../../replica/design/tokens.json";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Plainbench",
-    short_name: "Plainbench",
+    name: "Atelino",
+    short_name: "Atelino",
     description: "Free tools for PDFs, images and text. They run on your device and keep working offline.",
     start_url: "/",
     scope: "/",

@@ -57,7 +57,7 @@ test.describe("F12 offline and install", () => {
 
   test("F12-H3 manifest and settings", async ({ page, request }) => {
     const m = await (await request.get("/manifest.webmanifest")).json();
-    expect(m).toMatchObject({ name: "Plainbench", display: "standalone", start_url: "/" });
+    expect(m).toMatchObject({ name: "Atelino", display: "standalone", start_url: "/" });
     expect(m.icons.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
     for (const i of m.icons) expect((await request.get(i.src)).ok()).toBe(true);
     await installed(page);
