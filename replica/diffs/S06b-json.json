@@ -1,0 +1,72 @@
+{
+  "mode": "layout",
+  "original": {
+    "width": 1280,
+    "height": 900
+  },
+  "clone": {
+    "width": 1280,
+    "height": 900
+  },
+  "compared_at": {
+    "width": 480,
+    "height": 338
+  },
+  "height_delta_pct": 0.0,
+  "score": 41.1,
+  "verdict": "different",
+  "regions": [
+    {
+      "x": 213,
+      "y": 0,
+      "w": 1066,
+      "h": 900,
+      "cells": 49,
+      "where": "middle centre"
+    },
+    {
+      "x": 0,
+      "y": 426,
+      "w": 106,
+      "h": 426,
+      "cells": 4,
+      "where": "bottom left"
+    },
+    {
+      "x": 533,
+      "y": 0,
+      "w": 106,
+      "h": 106,
+      "cells": 1,
+      "where": "top centre"
+    },
+    {
+      "x": 106,
+      "y": 106,
+      "w": 106,
+      "h": 106,
+      "cells": 1,
+      "where": "top left"
+    },
+    {
+      "x": 213,
+      "y": 213,
+      "w": 106,
+      "h": 106,
+      "cells": 1,
+      "where": "top left"
+    },
+    {
+      "x": 426,
+      "y": 213,
+      "w": 106,
+      "h": 106,
+      "cells": 1,
+      "where": "top centre"
+    }
+  ],
+  "files": {
+    "original": "replica/screens/json-formatter.png",
+    "clone": "replica/clone-screens/S06b.png"
+  }
+}

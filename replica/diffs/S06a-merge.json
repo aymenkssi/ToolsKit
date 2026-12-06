@@ -1,0 +1,56 @@
+{
+  "mode": "layout",
+  "original": {
+    "width": 1280,
+    "height": 900
+  },
+  "clone": {
+    "width": 1280,
+    "height": 900
+  },
+  "compared_at": {
+    "width": 480,
+    "height": 338
+  },
+  "height_delta_pct": 0.0,
+  "score": 46.7,
+  "verdict": "different",
+  "regions": [
+    {
+      "x": 0,
+      "y": 320,
+      "w": 1280,
+      "h": 580,
+      "cells": 41,
+      "where": "bottom centre"
+    },
+    {
+      "x": 640,
+      "y": 0,
+      "w": 640,
+      "h": 426,
+      "cells": 12,
+      "where": "top right"
+    },
+    {
+      "x": 320,
+      "y": 213,
+      "w": 213,
+      "h": 106,
+      "cells": 2,
+      "where": "top left"
+    },
+    {
+      "x": 106,
+      "y": 106,
+      "w": 106,
+      "h": 106,
+      "cells": 1,
+      "where": "top left"
+    }
+  ],
+  "files": {
+    "original": "replica/screens/pdf-merge.png",
+    "clone": "replica/clone-screens/S06a.png"
+  }
+}
