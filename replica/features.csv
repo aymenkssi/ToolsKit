@@ -77,3 +77,7 @@ Admin page: Brevo settings with encrypted key and test email,admin,should,no,yes
 Anonymous usage counters and admin dashboard,admin,should,no,yes,"daily totals by page, tool, language, device; no cookie, IP or identifier; visitor opt-out in Settings, DNT/GPC respected; 7/30/90-day view with chart and tables"
 Docker Compose deployment behind Traefik with MongoDB container,ops,should,no,yes,"same structure as the owner's other site: Dockerfile (next start, non-root), docker-compose.yml, secrets in .env only"
 Search engine basics: sitemap, robots, per-page metadata, structured data,seo,should,no,yes,"sitemap with hreflang, unique titles and descriptions EN/FR, JSON-LD without ratings, noindex on personal pages; checked by e2e/seo.spec.ts"
+"Developer tools: Base64, URL encoder, UUID, Unix timestamp, HTML entities, number bases",tools,should,yes,yes,"lot 1; own implementations, UTF-8 safe, URL-safe Base64, UUID v4 and v7, BigInt bases 2-36"
+"Text tools: case converter, slug, sort/dedupe lines, text compare, lorem ipsum",tools,should,yes,yes,"lot 1; line diff with Myers' method (as git), natural sort, word-boundary slug cut"
+"Hash generator (MD5, SHA-1/256/384/512) for text and files",tools,should,yes,yes,"lot 1; files up to 1 GB read locally, checksum compare"
+"JSON to YAML and colour converter (HEX, RGB, HSL, OKLCH, WCAG contrast)",tools,should,yes,yes,"lot 1; YAML errors by line and column; Design category no longer empty"

@@ -33,6 +33,20 @@ const WORKBENCHES: Record<string, ComponentType> = {
   "word-counter": dynamic(() => import("./word-counter"), { ssr: false, loading: Loading }),
   "password-generator": dynamic(() => import("./password-generator"), { ssr: false, loading: Loading }),
   "qr-code": dynamic(() => import("./qr-code"), { ssr: false, loading: Loading }),
+  "base64": dynamic(() => import("./base64"), { ssr: false, loading: Loading }),
+  "url-encoder": dynamic(() => import("./url-encoder"), { ssr: false, loading: Loading }),
+  "uuid-generator": dynamic(() => import("./uuid-generator"), { ssr: false, loading: Loading }),
+  "hash-generator": dynamic(() => import("./hash-generator"), { ssr: false, loading: Loading }),
+  "timestamp-converter": dynamic(() => import("./timestamp-converter"), { ssr: false, loading: Loading }),
+  "json-yaml": dynamic(() => import("./json-yaml"), { ssr: false, loading: Loading }),
+  "html-entities": dynamic(() => import("./html-entities"), { ssr: false, loading: Loading }),
+  "number-base-converter": dynamic(() => import("./number-base-converter"), { ssr: false, loading: Loading }),
+  "case-converter": dynamic(() => import("./case-converter"), { ssr: false, loading: Loading }),
+  "slug-generator": dynamic(() => import("./slug-generator"), { ssr: false, loading: Loading }),
+  "line-tools": dynamic(() => import("./line-tools"), { ssr: false, loading: Loading }),
+  "text-diff": dynamic(() => import("./text-diff"), { ssr: false, loading: Loading }),
+  "lorem-ipsum": dynamic(() => import("./lorem-ipsum"), { ssr: false, loading: Loading }),
+  "color-converter": dynamic(() => import("./color-converter"), { ssr: false, loading: Loading }),
 };
 
 export function Workbench({ slug }: { slug: string }) {

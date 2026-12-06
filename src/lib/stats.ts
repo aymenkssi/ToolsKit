@@ -4,7 +4,7 @@ import { splitLocale } from "./i18n";
 import { isKnownPath } from "./paths";
 import { TOOLS } from "./registry";
 
-const NOT_COUNTED = new Set(["/offline/", "/design/", "/admin/"]);
+const NOT_COUNTED = new Set(["/offline/", "/design-system/", "/admin/"]);
 const TOOL_SLUGS = new Set(TOOLS.map((t) => t.slug));
 
 /** The English path to count a page view under, or null for pages we don't count. */

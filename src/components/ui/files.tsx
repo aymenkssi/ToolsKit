@@ -20,7 +20,7 @@ type DropZoneProps = {
   sampleLabel?: string;
   disabled?: boolean;
   extra?: ReactNode; // home: paste + search buttons
-  /** Force a visual state, for the /design page only. */
+  /** Force a visual state, for the /design-system page only. */
   previewState?: DropState;
 };
 

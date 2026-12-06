@@ -1,7 +1,7 @@
 import { test, expect, expectAccessible } from "./fixtures/test";
 
 const PAGES = ["/", "/all-tools/", "/pdf/", "/tools/merge-pdf/", "/tools/image-compressor/", "/tools/json-formatter/", "/favorites/", "/recent/", "/settings/", "/contact/", "/about/", "/privacy/", "/terms/", "/offline/",
-  ...["compress-pdf", "split-pdf", "image-converter", "image-resizer", "remove-metadata", "csv-json", "jwt-decoder", "regex-tester", "word-counter", "password-generator", "qr-code"].map((s) => `/tools/${s}/`)];
+  ...["compress-pdf", "split-pdf", "image-converter", "image-resizer", "remove-metadata", "csv-json", "jwt-decoder", "regex-tester", "word-counter", "password-generator", "qr-code", "base64", "url-encoder", "uuid-generator", "hash-generator", "timestamp-converter", "json-yaml", "html-entities", "number-base-converter", "case-converter", "slug-generator", "line-tools", "text-diff", "lorem-ipsum", "color-converter"].map((s) => `/tools/${s}/`)];
 
 test.describe("@mobile phone width", () => {
   for (const path of PAGES) {
@@ -27,7 +27,7 @@ test.describe("@mobile phone width", () => {
 });
 
 test.describe("dark theme", () => {
-  for (const path of ["/", "/tools/merge-pdf/", "/tools/json-formatter/", "/settings/", "/tools/regex-tester/", "/tools/qr-code/", "/tools/csv-json/"]) {
+  for (const path of ["/", "/tools/merge-pdf/", "/tools/json-formatter/", "/settings/", "/tools/regex-tester/", "/tools/qr-code/", "/tools/csv-json/", "/tools/text-diff/", "/tools/color-converter/", "/tools/hash-generator/"]) {
     test(`D-${path} passes axe in dark mode`, async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem("tk:prefs", JSON.stringify({ theme: "dark" })));
       await page.goto(path);

@@ -33,7 +33,7 @@ test.describe("SEO", () => {
     expect(urls).toContain("/tools/merge-pdf/");
     expect(urls).toContain("/fr/tools/merge-pdf/");
     expect(urls).toContain("/pdf/");
-    for (const hidden of ["/admin/", "/settings/", "/recent/", "/favorites/", "/design/", "/offline/"]) expect(urls).not.toContain(hidden);
+    for (const hidden of ["/admin/", "/settings/", "/recent/", "/favorites/", "/design-system/", "/offline/"]) expect(urls).not.toContain(hidden);
     expect(new Set(urls).size).toBe(urls.length);
     expect(xml).toContain('hreflang="fr"');
     for (const u of urls) {

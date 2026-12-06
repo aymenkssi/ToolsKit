@@ -49,7 +49,7 @@ test.describe("F12 offline and install", () => {
     await context.setOffline(true);
     await page.goto("/tools/merge-pdf/?utm=x");
     await expect(page.getByRole("heading", { name: "Merge PDF" })).toBeVisible();
-    await page.goto("/design/");
+    await page.goto("/design-system/");
     await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe("/offline/");
     await expectAccessible(page);
