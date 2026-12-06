@@ -1,0 +1,210 @@
+{
+  "_about": "Dark theme colour values. Same role names as tokens.json; only color differs. Other scales come from tokens.json.",
+  "color": {
+    "bg": "#0f1211",
+    "surface": "#171b1a",
+    "surface-2": "#1f2422",
+    "border": "#2e3532",
+    "border-strong": "#7f8984",
+    "border-input": "#7a8580",
+    "text": "#eef1ef",
+    "text-secondary": "#c4cbc8",
+    "text-muted": "#9aa39f",
+    "accent": "#3fbfa6",
+    "accent-hover": "#5fd0b9",
+    "accent-soft": "#123630",
+    "on-accent": "#06221d",
+    "nav-active-bg": "#eef1ef",
+    "on-nav-active": "#0f1211",
+    "focus": "#3fbfa6",
+    "danger": "#ff8a7a",
+    "danger-soft": "#3a1714",
+    "success": "#5fd38d",
+    "success-soft": "#12301f",
+    "warning": "#f2c14e",
+    "warning-soft": "#33280c",
+    "cat-images": "#7c9bff",
+    "cat-pdf": "#ff8a73",
+    "cat-data": "#5fd38d",
+    "cat-developer": "#b49cff",
+    "cat-text": "#f2c14e",
+    "cat-design": "#ff86b8",
+    "cat-files": "#4fd1d1",
+    "cat-utilities": "#a9b4c2",
+    "cat-business": "#d4b483",
+    "cat-social": "#ff7ac2",
+    "cat-security": "#94a3b8",
+    "cat-media": "#ff9f5a"
+  },
+  "pairs": [
+    [
+      "text",
+      "bg"
+    ],
+    [
+      "text",
+      "surface"
+    ],
+    [
+      "text",
+      "surface-2"
+    ],
+    [
+      "text-secondary",
+      "bg"
+    ],
+    [
+      "text-secondary",
+      "surface"
+    ],
+    [
+      "text-muted",
+      "bg"
+    ],
+    [
+      "text-muted",
+      "surface"
+    ],
+    [
+      "text-muted",
+      "surface-2"
+    ],
+    [
+      "on-accent",
+      "accent"
+    ],
+    [
+      "on-accent",
+      "accent-hover"
+    ],
+    [
+      "on-accent",
+      "danger"
+    ],
+    [
+      "accent",
+      "bg"
+    ],
+    [
+      "accent",
+      "surface"
+    ],
+    [
+      "accent",
+      "accent-soft"
+    ],
+    [
+      "on-nav-active",
+      "nav-active-bg"
+    ],
+    [
+      "danger",
+      "surface"
+    ],
+    [
+      "danger",
+      "danger-soft"
+    ],
+    [
+      "success",
+      "bg"
+    ],
+    [
+      "success",
+      "surface"
+    ],
+    [
+      "success",
+      "success-soft"
+    ],
+    [
+      "warning",
+      "warning-soft"
+    ],
+    [
+      "border-input",
+      "surface",
+      "ui"
+    ],
+    [
+      "border-input",
+      "bg",
+      "ui"
+    ],
+    [
+      "border-strong",
+      "surface",
+      "ui"
+    ],
+    [
+      "focus",
+      "bg",
+      "ui"
+    ],
+    [
+      "focus",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-images",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-pdf",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-data",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-developer",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-text",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-design",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-files",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-utilities",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-business",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-social",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-security",
+      "surface",
+      "ui"
+    ],
+    [
+      "cat-media",
+      "surface",
+      "ui"
+    ]
+  ]
+}
