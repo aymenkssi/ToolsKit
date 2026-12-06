@@ -34,7 +34,7 @@ const EXTRAS = ["/manifest.webmanifest", "/icon.svg", "/icons/icon-192.png"];
 export function GET() {
   const assets = staticFiles();
   const version = createHash("sha256").update(JSON.stringify([PAGES, assets])).digest("hex").slice(0, 12);
-  const body = `// ToolsKit service worker, version ${version}. Generated at build time.
+  const body = `// Plainbench service worker, version ${version}. Generated at build time.
 const VERSION = ${JSON.stringify(version)};
 const PAGES = ${JSON.stringify(PAGES)};
 const ASSETS = ${JSON.stringify([...assets, ...EXTRAS])};

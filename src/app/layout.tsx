@@ -7,10 +7,10 @@ import darkTokens from "../../replica/design/tokens.dark.json";
 import { AppShell } from "@/components/shell/app-shell";
 
 export const metadata: Metadata = {
-  title: { default: "ToolsKit: private tools for files and text", template: "%s · ToolsKit" },
-  description: "Merge PDFs, shrink images and tidy JSON in your browser. Nothing is uploaded.",
+  title: { default: "Plainbench: free file tools with no catch", template: "%s · Plainbench" },
+  description: "Merge PDFs, shrink images and tidy JSON in your browser. Free, no account, nothing uploaded.",
   icons: { apple: "/icons/apple-touch-icon.png" },
-  appleWebApp: { title: "ToolsKit", capable: true },
+  appleWebApp: { title: "Plainbench", capable: true },
 };
 
 export const viewport: Viewport = {

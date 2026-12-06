@@ -1,0 +1,6 @@
+{
+  "name": "Plainbench",
+  "avoid": ["Jellykit", "Jelly Kit", "JellyKit"],
+  "domains": ["jellykit.net", "jellykit.online", "jellykit.site"],
+  "colors": ["#2563eb", "#faf9f6", "#f2f0ea", "#d8d5cc", "#111318", "#3d4250", "#5b6273", "#15803d"]
+}

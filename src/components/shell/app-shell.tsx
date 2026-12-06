@@ -59,7 +59,7 @@ function SidebarBody({ onNavigate, onSearch }: { onNavigate?: () => void; onSear
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-[var(--tk-topbar)] shrink-0 items-center border-b border-border px-4">
-        <Link href="/" className="rounded-md" onClick={onNavigate} aria-label="ToolsKit home">
+        <Link href="/" className="rounded-md" onClick={onNavigate} aria-label="Plainbench home">
           <Logo />
         </Link>
       </div>
@@ -85,7 +85,7 @@ function SidebarBody({ onNavigate, onSearch }: { onNavigate?: () => void; onSear
 function TopCrumbs() {
   const path = usePathname() ?? "/";
   const parts = path.split("/").filter(Boolean);
-  const items: { href?: string; label: string }[] = [{ href: "/", label: "ToolsKit" }];
+  const items: { href?: string; label: string }[] = [{ href: "/", label: "Plainbench" }];
   if (!isKnownPath(path)) {
     items.push({ label: "Not found" });
   } else if (parts[0] === "tools" && parts[1]) {
@@ -101,7 +101,7 @@ function TopCrumbs() {
     };
     items.push({ label: c?.title ?? names[parts[0]] ?? "Not found" });
   }
-  if (items.length === 1) return <span className="text-sm font-semibold">ToolsKit</span>;
+  if (items.length === 1) return <span className="text-sm font-semibold">Plainbench</span>;
   return <Breadcrumb items={items} />;
 }
 
@@ -221,11 +221,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="mx-auto grid max-w-[var(--tk-content-max)] gap-8 px-4 py-10 text-sm sm:grid-cols-2 lg:grid-cols-4 lg:px-7">
               <div>
                 <Logo />
-                <p className="mt-3 text-muted">Tools for files and text that run in your browser. Nothing you open here is uploaded.</p>
+                <p className="mt-3 text-muted">Free tools for files and text. They run in your browser, so nothing you open is uploaded and nothing is held back for a paid plan.</p>
               </div>
               <FooterCol title="Categories" links={activeCategories().map((c) => ({ href: categoryHref(c.slug), label: c.title }))} />
               <FooterCol title="Popular" links={suggestedTools(4).map((t) => ({ href: toolHref(t.slug), label: t.name }))} />
-              <FooterCol title="ToolsKit" links={[{ href: "/all-tools/", label: "All tools" }, ...FOOTER_LINKS, { href: "/terms/", label: "Terms" }]} />
+              <FooterCol title="Plainbench" links={[{ href: "/all-tools/", label: "All tools" }, ...FOOTER_LINKS, { href: "/terms/", label: "Terms" }]} />
             </div>
           </footer>
         </div>

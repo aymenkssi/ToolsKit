@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AllTools } from "@/components/pages/all-tools";
 import { TOOLS } from "@/lib/registry";
 
-export const metadata: Metadata = { title: "All tools", description: "Every ToolsKit tool on one page." };
+export const metadata: Metadata = { title: "All tools", description: "Every Plainbench tool on one page." };
 
 export default function AllToolsPage() {
   return (

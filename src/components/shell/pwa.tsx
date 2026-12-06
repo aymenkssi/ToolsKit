@@ -92,7 +92,7 @@ export function PwaSetup() {
 export function DeviceBadge() {
   const online = useOnline();
   return online ? (
-    <Badge tone="success" icon={ShieldCheck}>Runs on your device</Badge>
+    <Badge tone="success" icon={ShieldCheck}>On your device · nothing uploaded</Badge>
   ) : (
     <Badge tone="accent" icon={CloudOff}>Offline · tools still work</Badge>
   );

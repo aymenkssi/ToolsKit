@@ -42,7 +42,7 @@ export function SettingsPanel() {
             <span className="text-sm text-muted">Installed</span>
           ) : install === "ready" ? (
             <Button variant="secondary" icon={<Download className="size-4" aria-hidden="true" />} onClick={() => void promptInstall()}>
-              Install ToolsKit
+              Install Plainbench
             </Button>
           ) : (
             <span className="max-w-56 text-right text-sm text-muted">Use your browser&apos;s menu: “Install” or “Add to Home Screen”.</span>
@@ -51,7 +51,7 @@ export function SettingsPanel() {
       />
       <SettingsRow
         label="Usage statistics"
-        description="ToolsKit doesn't collect any right now. If it ever does, it will be anonymous and you can switch it off here."
+        description="Plainbench doesn't collect any right now. If it ever does, it will be anonymous and you can switch it off here."
         control={<span className="text-sm text-muted">Nothing collected</span>}
       />
       <SettingsRow

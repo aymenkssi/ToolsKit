@@ -4,9 +4,9 @@ import tokens from "../../replica/design/tokens.json";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "ToolsKit",
-    short_name: "ToolsKit",
-    description: "Private tools for PDFs, images and text that run on your device and keep working offline.",
+    name: "Plainbench",
+    short_name: "Plainbench",
+    description: "Free tools for PDFs, images and text. They run on your device and keep working offline.",
     start_url: "/",
     scope: "/",
     display: "standalone",

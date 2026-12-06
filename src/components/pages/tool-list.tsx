@@ -43,7 +43,7 @@ export function FavoritesList() {
       {favs.length ? (
         <Grid slugs={favs.map((f) => f.slug)} favorites={new Set(favs.map((f) => f.slug))} />
       ) : (
-        <EmptyState icon={Heart} title="Nothing saved yet" action={<LinkButton href="/all-tools/" size="sm" variant="secondary">Browse tools</LinkButton>}>
+        <EmptyState icon={Heart} title="No saved tools yet" action={<LinkButton href="/all-tools/" size="sm" variant="secondary">Browse tools</LinkButton>}>
           Press Save at the top of any tool to keep it here.
         </EmptyState>
       )}
@@ -66,7 +66,7 @@ export function RecentList() {
           </div>
         </div>
       ) : (
-        <EmptyState icon={History} title="No tools opened yet" action={<LinkButton href="/all-tools/" size="sm" variant="secondary">Browse tools</LinkButton>}>
+        <EmptyState icon={History} title="Tools you open will show up here" action={<LinkButton href="/all-tools/" size="sm" variant="secondary">Browse tools</LinkButton>}>
           Tools you open show up here. The list stays on this device.
         </EmptyState>
       )}

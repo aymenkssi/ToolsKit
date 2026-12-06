@@ -3,7 +3,7 @@ import { test, expect, expectAccessible } from "./fixtures/test";
 test.describe("F09 saved tools", () => {
   test("F09-H1 save a tool, find it under Saved, unsave it", async ({ page }) => {
     await page.goto("/favorites/");
-    await expect(page.getByText("Nothing saved yet")).toBeVisible();
+    await expect(page.getByText("No saved tools yet")).toBeVisible();
     await expectAccessible(page);
     await page.goto("/tools/json-formatter/");
     const save = page.getByRole("button", { name: "Save", exact: true });
@@ -15,14 +15,14 @@ test.describe("F09 saved tools", () => {
     await page.goto("/tools/json-formatter/");
     await page.getByRole("button", { name: "Saved" }).click();
     await page.goto("/favorites/");
-    await expect(page.getByText("Nothing saved yet")).toBeVisible();
+    await expect(page.getByText("No saved tools yet")).toBeVisible();
   });
 
   test("F09-E1 two tabs stay in sync", async ({ context }) => {
     const a = await context.newPage();
     const b = await context.newPage();
     await b.goto("/favorites/");
-    await expect(b.getByText("Nothing saved yet")).toBeVisible();
+    await expect(b.getByText("No saved tools yet")).toBeVisible();
     await a.goto("/tools/merge-pdf/");
     await a.getByRole("button", { name: "Save", exact: true }).click();
     await expect(b.getByRole("main").getByRole("link", { name: "Merge PDF" })).toBeVisible();
@@ -32,7 +32,7 @@ test.describe("F09 saved tools", () => {
     await page.goto("/");
     await page.evaluate(() => localStorage.setItem("tk:favorites", "{not json"));
     await page.goto("/favorites/");
-    await expect(page.getByText("Nothing saved yet")).toBeVisible();
+    await expect(page.getByText("No saved tools yet")).toBeVisible();
     await page.evaluate(() => localStorage.setItem("tk:favorites", JSON.stringify([{ slug: "deleted-tool" }, { slug: "merge-pdf" }])));
     await page.reload();
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
@@ -42,7 +42,7 @@ test.describe("F09 saved tools", () => {
 test.describe("F10 recent tools", () => {
   test("F10-H1 newest first, and the list can be cleared", async ({ page }) => {
     await page.goto("/recent/");
-    await expect(page.getByText("No tools opened yet")).toBeVisible();
+    await expect(page.getByText("Tools you open will show up here")).toBeVisible();
     // Wait for each tool to finish loading (the workbench appears after hydration).
     await page.goto("/tools/merge-pdf/");
     await expect(page.getByRole("button", { name: "Try two sample PDFs" })).toBeVisible();
@@ -54,7 +54,7 @@ test.describe("F10 recent tools", () => {
     await expect(items.first()).toContainText("JSON Formatter");
     await expectAccessible(page);
     await page.getByRole("button", { name: "Clear this list" }).click();
-    await expect(page.getByText("No tools opened yet")).toBeVisible();
+    await expect(page.getByText("Tools you open will show up here")).toBeVisible();
   });
 });
 

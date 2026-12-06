@@ -65,7 +65,7 @@ export function HomeDrop() {
   return (
     <div className="flex flex-col gap-3">
       <DropZone
-        title="Drop a file, or paste some text"
+        title="Drop a file or paste text. It stays on this device."
         accept={ACCEPT}
         acceptLabel="PDF · images · JSON · CSV"
         multiple

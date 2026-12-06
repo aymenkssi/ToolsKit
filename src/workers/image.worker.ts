@@ -64,7 +64,7 @@ async function sample() {
   const canvas = new OffscreenCanvas(w, h);
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, "#0e6b5c");
+  g.addColorStop(0, "#7a2e6a");
   g.addColorStop(0.5, "#e8c46a");
   g.addColorStop(1, "#c2417a");
   ctx.fillStyle = g;

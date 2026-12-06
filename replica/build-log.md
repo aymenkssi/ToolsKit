@@ -60,3 +60,4 @@ needed for "Continue in" across tabs and is listed under F08.
 Deviation from `architecture.md`: the home page still hands files over in
 memory (fast, never stored). IndexedDB is used for tool-to-tool hand-off,
 where the plan put it.
+| brand | 2026-12-06 | done | Plainbench name, plum palette, interim bench mark, 11 strings rewritten, sweep clean | trademark and handle checks still to run; logo is interim |

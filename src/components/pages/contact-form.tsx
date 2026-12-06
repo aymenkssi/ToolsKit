@@ -34,7 +34,7 @@ export function ContactForm() {
       }
       const body = await res.json().catch(() => ({}));
       if (body.errors) setErrors(body.errors);
-      setFailure(body.error ?? "Something went wrong. Try again.");
+      setFailure(body.error ?? "That didn't send. Check your connection and try again.");
     } catch {
       setFailure("You seem to be offline. Try again when you're connected.");
     }

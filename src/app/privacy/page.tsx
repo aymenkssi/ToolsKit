@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <h2 className="mt-2 text-lg text-text">What your browser keeps</h2>
       <p>Your saved tools, your recent tools and your theme are stored in your browser&apos;s local storage. You can clear them from Settings at any time.</p>
       <h2 className="mt-2 text-lg text-text">Statistics</h2>
-      <p>ToolsKit collects no usage statistics and sets no tracking cookies.</p>
+      <p>Plainbench collects no usage statistics and sets no tracking cookies.</p>
       <h2 className="mt-2 text-lg text-text">Contact form</h2>
       <p>If you write to us, your name, email and message are sent to us by email so we can reply. They are not added to any list.</p>
     </div>

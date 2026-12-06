@@ -10,10 +10,10 @@ export default function Home() {
         <div className="flex flex-col gap-6">
           <div>
             <h1 className="text-[2.5rem] leading-[1.05] font-extrabold tracking-tight sm:text-display">
-              Your files stay yours.
+              Do the job. Skip the catch.
             </h1>
             <p className="mt-4 max-w-xl text-lg font-normal text-secondary">
-              Merge PDFs, shrink photos and tidy up JSON right here in the browser. No account, no upload, no daily limit.
+              Merge PDFs, shrink photos and tidy up JSON in your browser. No account, no trial, no limits. Your files never leave this device, so there is no server bill to pass on to you.
             </p>
           </div>
           <HomeDrop />

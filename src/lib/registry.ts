@@ -1,6 +1,6 @@
 // The tool registry: one source of truth for nav, hubs, search and tool pages.
 // Metadata only. Workbench code lives in src/tools/ and is loaded per page.
-// Every string here is ToolsKit's own copy.
+// Every string here is Plainbench's own copy.
 
 import type { CategoryColor } from "@/components/ui/display";
 

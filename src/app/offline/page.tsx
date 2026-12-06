@@ -10,7 +10,7 @@ export default function Offline() {
       <WifiOff className="size-8 text-muted" aria-hidden="true" />
       <h1 className="text-2xl">You&apos;re offline</h1>
       <p className="text-secondary">
-        This page wasn&apos;t saved on this device yet. Every tool you have opened, and every page ToolsKit saved when you first visited,
+        This page wasn&apos;t saved on this device yet. Every tool you have opened, and every page Plainbench saved when you first visited,
         still works without a connection.
       </p>
       <LinkButton href="/" variant="primary">Go to the home page</LinkButton>

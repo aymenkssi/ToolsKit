@@ -29,7 +29,7 @@ describe("POST /api/contact with Brevo", () => {
   it("sends one Brevo transactional email with the visitor as reply-to", async () => {
     vi.stubEnv("BREVO_API_KEY", "test-key");
     vi.stubEnv("CONTACT_TO", "owner@example.com");
-    vi.stubEnv("CONTACT_FROM", "ToolsKit <hello@example.com>");
+    vi.stubEnv("CONTACT_FROM", "Plainbench <hello@example.com>");
     const fetch = vi.fn().mockResolvedValue(new Response('{"messageId":"<1@brevo>"}', { status: 201 }));
     vi.stubGlobal("fetch", fetch);
     expect((await post(valid, "3.3.3.3")).status).toBe(204);
@@ -37,10 +37,10 @@ describe("POST /api/contact with Brevo", () => {
     expect(url).toBe("https://api.brevo.com/v3/smtp/email");
     expect(init.headers["api-key"]).toBe("test-key");
     expect(JSON.parse(init.body)).toEqual({
-      sender: { name: "ToolsKit", email: "hello@example.com" },
+      sender: { name: "Plainbench", email: "hello@example.com" },
       to: [{ email: "owner@example.com" }],
       replyTo: { email: "visitor@example.org", name: "Ada" },
-      subject: "[ToolsKit] Tool request from Ada",
+      subject: "[Plainbench] Tool request from Ada",
       textContent: "Please add a PDF rotator.\n\n— Ada <visitor@example.org>",
     });
   });

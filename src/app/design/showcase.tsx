@@ -72,7 +72,7 @@ function Demo() {
     <main className="mx-auto max-w-[var(--tk-content-max)] px-4 py-8 lg:px-7">
       <header className="flex flex-wrap items-start justify-between gap-4 pb-6">
         <div>
-          <Breadcrumb items={[{ href: "/", label: "ToolsKit" }, { label: "Design system" }]} />
+          <Breadcrumb items={[{ href: "/", label: "Plainbench" }, { label: "Design system" }]} />
           <h1 className="mt-3 text-2xl">Design system</h1>
           <p className="mt-1 text-secondary">Every primitive and its states. The colours are placeholders until the rebrand.</p>
         </div>
@@ -178,10 +178,10 @@ function Demo() {
           </Field>
           <Slider label="Quality" value={quality} min={10} max={100} format={(v) => `${v}%`} onChange={(e) => setQuality(Number(e.target.value))} />
           <Field label="Input">
-            {({ id }) => <Textarea id={id} mono rows={5} defaultValue={'{\n  "name": "ToolsKit",\n  "local": true\n}'} />}
+            {({ id }) => <Textarea id={id} mono rows={5} defaultValue={'{\n  "name": "Plainbench",\n  "local": true\n}'} />}
           </Field>
           <Field label="Output">
-            {({ id }) => <Textarea id={id} mono rows={5} readOnly value={'{"name":"ToolsKit","local":true}'} />}
+            {({ id }) => <Textarea id={id} mono rows={5} readOnly value={'{"name":"Plainbench","local":true}'} />}
           </Field>
         </div>
       </Section>
@@ -246,8 +246,8 @@ function Demo() {
           <SpecTable caption="Merge PDF details" rows={[["Input", "PDF files, 2 or more"], ["Output", "One PDF"], ["Size limit", "1 GB per file (your device's memory is the real limit)"], ["Works offline", "Yes, after the first visit"]]} />
           <Accordion items={[{ q: "Are my files uploaded?", a: "No. The tool runs in your browser and makes no network requests with your files." }, { q: "Can I reorder pages?", a: "You can reorder whole files here. Use Organize pages to move single pages." }]} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <EmptyState icon={Heart} title="Nothing saved yet">Tap Save on any tool to keep it here.</EmptyState>
-            <EmptyState icon={History} title="No tools opened yet" action={<LinkButton href="#" size="sm" variant="secondary">Browse tools</LinkButton>}>
+            <EmptyState icon={Heart} title="No saved tools yet">Tap Save on any tool to keep it here.</EmptyState>
+            <EmptyState icon={History} title="Tools you open will show up here" action={<LinkButton href="#" size="sm" variant="secondary">Browse tools</LinkButton>}>
               Tools you open show up here, on this device only.
             </EmptyState>
           </div>
