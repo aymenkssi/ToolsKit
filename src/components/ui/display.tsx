@@ -94,7 +94,7 @@ export function CategoryCard({ href, name, count, description, category }: { hre
         <Link href={href} className="font-semibold after:absolute after:inset-0 focus-visible:outline-none">
           {name}
         </Link>
-        <span className="text-sm text-muted tabular-nums">{count} tools</span>
+        <span className="text-sm text-muted tabular-nums">{count} {count === 1 ? "tool" : "tools"}</span>
       </div>
       <p className="mt-1 line-clamp-2 text-sm text-muted">{description}</p>
     </div>

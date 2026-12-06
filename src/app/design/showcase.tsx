@@ -204,7 +204,7 @@ function Demo() {
       </Section>
 
       <Section id="cards" title="Cards and navigation">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {SAMPLE.slice(0, 3).map((t) => (
             <ToolCard key={t.slug} href="#" name={t.name} description={t.description} category={t.category} favorite={t.slug === "pdf-merge"} />
           ))}

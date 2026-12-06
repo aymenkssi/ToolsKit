@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { clsx } from "clsx";
 import { Search, Star } from "lucide-react";
@@ -61,18 +62,21 @@ type PaletteProps = {
   items: PaletteItem[];
   emptyItems?: PaletteItem[]; // shown with an empty query
   onPick: (item: PaletteItem) => void;
+  /** Ranking function. Defaults to a substring match over name and description. */
+  search?: (q: string) => PaletteItem[];
 };
 
 /** Search palette shell. Real ranking (MiniSearch + synonyms) is plugged in at build time; this filters by substring. */
-export function CommandPalette({ open, onOpenChange, items, emptyItems = [], onPick }: PaletteProps) {
+export function CommandPalette({ open, onOpenChange, items, emptyItems = [], onPick, search }: PaletteProps) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const listId = useId();
   const results = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s) return emptyItems;
+    if (search) return search(q);
     return items.filter((i) => `${i.name} ${i.description}`.toLowerCase().includes(s)).slice(0, 8);
-  }, [q, items, emptyItems]);
+  }, [q, items, emptyItems, search]);
 
   function change(next: boolean) {
     if (!next) {
@@ -143,7 +147,7 @@ export function CommandPalette({ open, onOpenChange, items, emptyItems = [], onP
             </ul>
           ) : (
             <div className="px-5 py-8 text-center text-sm text-muted">
-              No tool matches “{q}”. <a className="font-semibold text-accent underline" href="/contact">Ask for it</a>
+              No tool matches “{q}”. <Link className="font-semibold text-accent underline" href="/contact/">Ask for it</Link>
             </div>
           )}
           <div className="flex items-center gap-4 border-t border-border bg-surface-2 px-4 py-2 text-xs text-muted">

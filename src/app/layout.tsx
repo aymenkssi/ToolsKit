@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
+import { AppShell } from "@/components/shell/app-shell";
 
 export const metadata: Metadata = {
-  title: { default: "ToolsKit", template: "%s · ToolsKit" },
-  description: "Private tools for files and text that run on your device.",
+  title: { default: "ToolsKit: private tools for files and text", template: "%s · ToolsKit" },
+  description: "Merge PDFs, shrink images and tidy JSON in your browser. Nothing is uploaded.",
 };
 
 // Sets data-theme before paint so the page never flashes the wrong theme.
@@ -17,7 +18,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }
