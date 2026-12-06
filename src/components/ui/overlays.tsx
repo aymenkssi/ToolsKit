@@ -4,7 +4,7 @@ import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { clsx } from "clsx";
 import { Search, Star } from "lucide-react";
-import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "./button";
 import { CategoryDot, Kbd, type CategoryColor } from "./display";
 
@@ -71,6 +71,9 @@ export function CommandPalette({ open, onOpenChange, items, emptyItems = [], onP
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const listId = useId();
+  // The palette opens from several places (buttons, shortcuts), not a Radix Trigger,
+  // so remember what had focus and give it back on close.
+  const opener = useRef<HTMLElement | null>(null);
   const results = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s) return emptyItems;
@@ -92,13 +95,23 @@ export function CommandPalette({ open, onOpenChange, items, emptyItems = [], onP
         <Dialog.Overlay className="fixed inset-0 z-40 bg-text/40" />
         <Dialog.Content
           aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            const el = document.activeElement;
+            opener.current = el instanceof HTMLElement && el !== document.body ? el : null;
+          }}
+          onCloseAutoFocus={(e) => {
+            if (opener.current?.isConnected) {
+              e.preventDefault();
+              opener.current.focus();
+            }
+          }}
           className="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface shadow-pop"
         >
           <Dialog.Title className="sr-only">Search tools</Dialog.Title>
           <div className="flex items-center gap-2 border-b border-border px-4">
             <Search className="size-5 text-muted" aria-hidden="true" />
+            {/* No autoFocus: Radix focuses this first field after it records the opener. */}
             <input
-              autoFocus
               role="combobox"
               aria-expanded={results.length > 0}
               aria-controls={listId}
