@@ -17,6 +17,54 @@
  ],
  "themes": [
   {
+   "id": "billing",
+   "label": "Trial traps, auto-renewal and refunds",
+   "kind": "complaint",
+   "patterns": [
+    "\\bcharg(e|ed|es|ing)\\b",
+    "\\brefund",
+    "\\bcancel",
+    "\\brenewal\\b",
+    "\\bfree trial\\b",
+    "\\bsubscription\\b",
+    "\\bscam",
+    "\\bthie(f|ves|ving)\\b",
+    "\\bcriminals\\b",
+    "\\bbilling\\b",
+    "\\bmembership\\b"
+   ]
+  },
+  {
+   "id": "lostwork",
+   "label": "Lost work: timeouts, refresh, failed saves",
+   "kind": "complaint",
+   "patterns": [
+    "\\blos(e|ing|t) (all )?(my |so much )?work\\b",
+    "\\brefresh\\b",
+    "\\btimeout\\b",
+    "\\block you out\\b",
+    "\\bctrl \\+ z\\b",
+    "\\bdisappeared\\b",
+    "\\bjust to lose\\b",
+    "\\bwaiting to save\\b",
+    "\\btried to save\\b",
+    "\\bsave sessions\\b"
+   ]
+  },
+  {
+   "id": "convert",
+   "label": "Conversions that lose text or pages",
+   "kind": "complaint",
+   "patterns": [
+    "\\buneditable\\b",
+    "\\bonly converted\\b",
+    "\\bonly text\\b",
+    "\\bponly text\\b",
+    "\\bconvert\\b.*\\bword\\b",
+    "\\bletter formats\\b"
+   ]
+  },
+  {
    "id": "trust",
    "label": "Can't verify that files stay local",
    "kind": "complaint",
@@ -102,7 +150,13 @@
     "\\bcorrupt",
     "\\bdamaging\\b",
     "\\bnot working without\\b",
-    "\\bundo is not\\b"
+    "\\bundo is not\\b",
+    "\\bdoesn'?t work\\b",
+    "\\bbuggy\\b",
+    "\\bdid not work\\b",
+    "\\bfailed to\\b",
+    "\\bslow\\b",
+    "\\bspins\\b"
    ]
   },
   {
@@ -122,7 +176,14 @@
     "\\brobbery\\b",
     "\\bmonetiz",
     "\\$\\d+ ?(/|a|per) ?month",
-    "\\$12/month"
+    "\\$12/month",
+    "\\breached a limit\\b",
+    "\\blimits the amount\\b",
+    "\\bmore than 25 files\\b",
+    "\\bwithout paying\\b",
+    "\\bnot free\\b",
+    "\\bexpensive\\b",
+    "\\bcredits\\b"
    ]
   },
   {

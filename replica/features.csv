@@ -65,3 +65,11 @@ Jellykit name logo and copy,brand,must,yes,skip,rebrand with /replica-brand
 Their search traffic and indexing,growth,could,yes,skip,not part of the product
 Compliance claims (GDPR HIPAA),content,could,yes,skip,do not repeat untested claims
 Third-party analytics stack,analytics,could,yes,skip,their vendor choices
+"Free with no catch: no account, trial, caps or ads, stated on every tool",trust,must,no,no,fixes.md #1; trial-trap and fake-free complaints (66 reviews)
+"Nothing-left-this-page receipt (live 0 requests) and offline test explainer",trust,should,no,no,fixes.md #2; thin (HN only)
+Licences and source page,trust,should,no,no,fixes.md #3; opening the repo is the owner's call
+"Fill and sign PDF (form fields, text, signature, flatten)",tools-pdf,should,no,no,fixes.md #4; L
+Real redaction (burn in and drop text layer),tools-pdf,should,no,no,fixes.md #5
+"Never lose work: on-device autosave, no timeout, undo",tools-pdf,should,no,no,fixes.md #6; with #4
+Compress to a target size and batch with no file cap,tools-images,should,no,no,fixes.md #7
+Report a problem link on every tool,support,could,no,no,fixes.md #8; sends no file data
