@@ -1,6 +1,7 @@
 import { CategoryCard, ToolCard } from "@/components/ui/display";
 import { LinkButton } from "@/components/ui/button";
 import { HomeDrop } from "@/components/pages/home-drop";
+import { Landing } from "@/components/pages/landing";
 import { activeCategories, categoryHref, featuredTools, toolHref, toolsIn } from "@/lib/registry";
 
 export default function Home() {
@@ -43,6 +44,8 @@ export default function Home() {
           ))}
         </ul>
       </section>
+
+      <Landing />
     </div>
   );
 }
