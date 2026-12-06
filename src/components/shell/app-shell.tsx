@@ -3,10 +3,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, Moon, ShieldCheck, Sun, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
+import { DeviceBadge, PwaSetup } from "./pwa";
 import { createContext, Suspense, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui/button";
-import { Badge, Breadcrumb, NavItem } from "@/components/ui/display";
+import { Breadcrumb, NavItem } from "@/components/ui/display";
 import { ToastProvider } from "@/components/ui/feedback";
 import { CommandPalette, SearchTrigger, type PaletteItem } from "@/components/ui/overlays";
 import { activeCategories, categoryHref, getCategory, getTool, toolHref, toolsIn, TOOLS } from "@/lib/registry";
@@ -204,8 +205,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Suspense>
             </div>
             <div className="ml-auto flex items-center gap-2">
-              <span className="hidden md:inline-flex">
-                <Badge tone="success" icon={ShieldCheck}>Runs on your device</Badge>
+              <span className="hidden md:inline-flex" role="status">
+                <DeviceBadge />
               </span>
               <SearchTrigger variant="button" onOpen={openSearch} />
               <ThemeButton />
@@ -229,6 +230,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </footer>
         </div>
 
+        <PwaSetup />
         <CommandPalette
           open={searchOpen}
           onOpenChange={setSearchOpen}

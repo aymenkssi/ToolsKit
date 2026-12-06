@@ -1,6 +1,7 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
+import { useInstall, useOfflineReady } from "@/components/shell/pwa";
 import { Button } from "@/components/ui/button";
 import { SettingsRow } from "@/components/ui/display";
 import { useToast } from "@/components/ui/feedback";
@@ -13,6 +14,8 @@ export function SettingsPanel() {
   const prefs = prefsStore.use();
   const favs = favoritesStore.use();
   const recents = recentsStore.use();
+  const offline = useOfflineReady();
+  const [install, promptInstall] = useInstall();
   return (
     <div className="divide-y divide-border rounded-lg border border-border bg-surface px-4">
       <SettingsRow
@@ -24,6 +27,26 @@ export function SettingsPanel() {
             <option value="light">Light</option>
             <option value="dark">Dark</option>
           </Select>
+        }
+      />
+      <SettingsRow
+        label="Use offline"
+        description={offline ? "Every tool is saved on this device and works without a connection." : "Tools are saved on this device after your first visit, then work without a connection."}
+        control={<span className="text-sm text-muted">{offline ? "Ready" : "Getting ready…"}</span>}
+      />
+      <SettingsRow
+        label="Install as an app"
+        description="Opens in its own window, from your dock, home screen or start menu."
+        control={
+          install === "installed" ? (
+            <span className="text-sm text-muted">Installed</span>
+          ) : install === "ready" ? (
+            <Button variant="secondary" icon={<Download className="size-4" aria-hidden="true" />} onClick={() => void promptInstall()}>
+              Install ToolsKit
+            </Button>
+          ) : (
+            <span className="max-w-56 text-right text-sm text-muted">Use your browser&apos;s menu: “Install” or “Add to Home Screen”.</span>
+          )
         }
       />
       <SettingsRow

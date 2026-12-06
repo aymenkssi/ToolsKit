@@ -14,6 +14,8 @@ export default defineConfig({
     acceptDownloads: true,
     // Our CSS drops transitions under reduced motion, so axe never sees a colour mid-fade.
     reducedMotion: "reduce",
+    // The service worker is tested on its own (f12-offline). Elsewhere it would only add install traffic.
+    serviceWorkers: "block",
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } }, grepInvert: /@mobile/ },
