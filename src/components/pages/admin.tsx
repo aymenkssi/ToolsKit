@@ -41,6 +41,7 @@ const ERRORS: Record<string, string> = {
   "too-many": msg("Too many tries. Wait 15 minutes and try again."),
   "invalid-address": msg("Use an address like name@example.com or Name <name@example.com>."),
   "invalid-key": msg("That doesn't look like a Brevo API key."),
+  "smtp-key": msg("This is an SMTP key. The site needs an API key: in Brevo, open SMTP & API, then the API keys tab, and create one (it starts with xkeysib-)."),
   incomplete: msg("Add a Brevo key, a recipient and a sender first."),
   "store-unavailable": msg("The database can't be reached. Check MONGODB_URI."),
 };
@@ -295,6 +296,8 @@ function MailSettings({ settings, onSaved }: { settings: SettingsView; onSaved: 
     const r = await api("/api/admin/test-email/", { method: "POST" });
     setBusy(null);
     if (r.status === 200) setTestResult({ ok: true, text: tr("Test email sent to {to}. Check that inbox (and its spam folder).", { to: r.body.sentTo }) });
+    else if (String(r.body?.detail).endsWith("(blocked-ip)")) setTestResult({ ok: false, text: tr("Brevo blocked the email because this server's IP address isn't on its allowed list. In Brevo, open Security, then Authorised IPs, and add the server's IP (or turn off IP blocking).") });
+    else if (String(r.body?.detail).endsWith("(unknown-key)")) setTestResult({ ok: false, text: tr("Brevo doesn't know this key. Create an API key (it starts with xkeysib-) in the API keys tab of SMTP & API, and save it here.") });
     else if (r.body?.error === "brevo") setTestResult({ ok: false, text: tr("Brevo refused the email ({detail}). Check the key and that the sender is verified in Brevo.", { detail: r.body.detail }) });
     else setTestResult({ ok: false, text: tr(ERRORS[r.body?.error] ?? msg("The test failed. Try again.")) });
   }

@@ -52,7 +52,9 @@ export async function PUT(req: NextRequest) {
   }
   if (typeof body.brevoKey === "string") {
     const k = body.brevoKey.trim();
-    if (k && (k.length < 20 || /\s/.test(k))) errors.brevoKey = "invalid-key";
+    // An SMTP key (xsmtpsib-…) only works with an SMTP client; the site calls Brevo's API.
+    if (/^xsmtpsib-/i.test(k)) errors.brevoKey = "smtp-key";
+    else if (k && (k.length < 20 || /\s/.test(k))) errors.brevoKey = "invalid-key";
     else next.brevoKey = k ? encrypt(k) : undefined;
   }
   if (typeof body.statsEnabled === "boolean") next.statsEnabled = body.statsEnabled;

@@ -123,6 +123,8 @@ describe("admin API", () => {
     const cookie = await signIn();
     const bad = await putSettings(req("/api/admin/settings", { method: "PUT", cookie, body: { contactTo: "nope", brevoKey: "short" } }));
     expect((await bad.json()).errors).toEqual({ contactTo: "invalid-address", brevoKey: "invalid-key" });
+    const smtp = await putSettings(req("/api/admin/settings", { method: "PUT", cookie, body: { brevoKey: "xsmtpsib-0123456789abcdef0123456789-AbCdEf" } }));
+    expect((await smtp.json()).errors).toEqual({ brevoKey: "smtp-key" });
     const key = "xkeysib-0123456789abcdef0123456789";
     const r = await putSettings(req("/api/admin/settings", { method: "PUT", cookie, body: { brevoKey: key, contactTo: "owner@example.com", contactFrom: "Atelino <hello@example.com>" } }));
     const text = await r.text();

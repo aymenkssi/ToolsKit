@@ -272,7 +272,9 @@ Si le cadenas manque juste après la mise en place du DNS, attendez une ou deux 
 Le formulaire de contact envoie les messages par Brevo. Tant que ce n'est pas configuré, le formulaire affiche « Le formulaire de contact n'est pas encore configuré ».
 
 1. Dans Brevo, faites authentifier le domaine `atelino.fr` (Expéditeurs, domaines et IP dédiées, puis Domaines). Brevo vous donne des enregistrements DNS (TXT pour SPF et DKIM, et DMARC) à ajouter chez votre registraire. Le détail est dans `replica/deploy.md`, section « Email DNS ».
-2. Créez une clé API dans Brevo (SMTP et API, puis Clés API).
+2. Créez une **clé API** dans Brevo : SMTP et API, puis l'onglet **Clés API et MCP**, puis « Générer une nouvelle clé API ». Elle commence par `xkeysib-`.
+   - Ne prenez **pas** la clé de l'onglet SMTP (elle commence par `xsmtpsib-`) : le site passe par l'API de Brevo, pas par SMTP. Le serveur `smtp-relay.brevo.com`, le port 587 et l'identifiant SMTP ne servent pas. L'admin refuse une clé SMTP.
+   - Si le blocage des IP non autorisées est activé dans Brevo (Sécurité, puis IP autorisées), ajoutez l'adresse IP publique du VPS (`curl -4 ifconfig.me` sur le serveur), ou désactivez ce blocage. Sinon Brevo refuse les envois et l'e-mail de test l'indique.
 3. Dans `https://atelino.fr/fr/admin/`, onglet **E-mails**, renseignez :
    - **Clé API Brevo** : la clé. Elle est enregistrée chiffrée et ne s'affiche plus jamais.
    - **Envoyer les messages à** : votre adresse.

@@ -54,6 +54,12 @@ export async function sendBrevo(cfg: MailConfig, mail: { subject: string; text: 
   });
   if (res.ok) return null;
   // Brevo explains failures (unverified sender, bad key) in a { code, message } body.
-  const detail = (await res.json().catch(() => null)) as { code?: string } | null;
-  return `${res.status}${detail?.code ? ` (${detail.code})` : ""}`;
+  const detail = (await res.json().catch(() => null)) as { code?: string; message?: string } | null;
+  // Brevo blocks API calls from servers whose IP isn't on the account's allowed list.
+  const text = detail?.message ?? "";
+  const why =
+    res.status === 401 && /\bIP\b/i.test(text) ? "blocked-ip"
+    : res.status === 401 && /key not found/i.test(text) ? "unknown-key"
+    : detail?.code;
+  return `${res.status}${why ? ` (${why})` : ""}`;
 }

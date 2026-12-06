@@ -52,7 +52,7 @@ describe("POST /api/contact with Brevo", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('{"code":"unauthorized","message":"Key not found"}', { status: 401 })));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await post(valid, "4.4.4.4")).status).toBe(502);
-    expect(log).toHaveBeenCalledWith("contact: Brevo answered 401 (unauthorized)");
+    expect(log).toHaveBeenCalledWith("contact: Brevo answered 401 (unknown-key)");
     expect(log.mock.calls.flat().join(" ")).not.toContain("bad");
   });
 });
