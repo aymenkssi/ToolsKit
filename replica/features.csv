@@ -1,0 +1,67 @@
+feature,area,priority,original,clone,notes
+App shell: sidebar nav with categories and counts,shell,must,yes,no,S01
+Responsive layout with mobile menu drawer,shell,must,yes,no,S01 mobile
+Light and dark theme toggle persisted locally,shell,must,yes,no,S01 S10
+Tool registry drives nav hubs search and pages,framework,must,yes,no,one source of truth (Tool entity)
+Tool page template with breadcrumb title subtitle and workbench,framework,must,yes,no,S06
+File tool archetype: drop zone choose file and sample,framework,must,yes,no,S06a
+Multi-file queue with reorder and remove,framework,must,yes,no,S06a F05
+Text tool archetype: input and output panes with live result,framework,must,yes,no,S06b F07
+Copy output and download result,framework,must,yes,no,S06a S06b
+All processing local in the browser with zero uploads,framework,must,yes,no,core promise; verify with a network test
+Heavy work in Web Workers with progress,framework,must,yes,no,large files must not freeze UI
+Error states for invalid or corrupt input,framework,must,partial,no,only JSON status bar seen
+Home universal drop zone routes file to matching tools,home,must,yes,no,F01; routing rules are a guess
+Paste from clipboard routes text to matching tool,home,must,yes,no,F02
+Launchpad grid of featured tools,home,must,yes,no,S02
+Category cards on home,home,must,yes,no,S02
+Search palette with Cmd/Ctrl+K,search,must,yes,no,S03 F03
+All tools directory page,catalog,must,yes,no,S04
+Category hub page,catalog,must,yes,no,S05
+Favorites via Save star stored locally,personal,must,yes,no,S09 F09
+Recent tools list stored locally,personal,must,yes,no,S08 F10
+Empty states for favorites and recent,personal,must,yes,no,S09 seen
+Starter tool: Merge PDF,tools-pdf,must,yes,no,F05
+Starter tool: Image Compressor with live preview,tools-images,must,yes,no,F06
+Starter tool: JSON Formatter and validator,tools-data,must,yes,no,F07
+Continue in handoff to the next tool,framework,should,yes,no,F08
+Related tools grid on each tool page,framework,should,yes,no,S07
+Settings page: theme analytics opt-out clear local data,settings,should,yes,no,S10
+Confirm before clearing local data,settings,should,unknown,no,not seen; add it
+Offline support with service worker after first visit,pwa,should,yes,no,F12
+Installable PWA manifest,pwa,should,yes,no,S14
+Tool page explainer: how it works specs FAQ,content,should,yes,no,S07; write original copy
+Fuzzy search with synonyms,search,should,unknown,no,"e.g. ""shrink pdf"""
+Contact and tool request form,support,should,yes,no,S11; needs a tiny server function
+404 page,shell,should,unknown,no,S15
+Starter tool: Compress PDF,tools-pdf,should,yes,no,
+Starter tool: Split PDF,tools-pdf,should,yes,no,
+Starter tool: Image Converter PNG JPEG WebP AVIF,tools-images,should,yes,no,
+Starter tool: Image Resizer,tools-images,should,yes,no,
+Starter tool: Remove image metadata,tools-images,should,yes,no,
+Starter tool: CSV to JSON and JSON to CSV,tools-data,should,yes,no,
+Starter tool: JWT Decoder,tools-developer,should,yes,no,
+Starter tool: Regex Tester,tools-developer,should,yes,no,
+Starter tool: QR Code Generator,tools-utilities,should,yes,no,generator archetype S06c
+Starter tool: Password Generator,tools-security,should,yes,no,Web Crypto
+Starter tool: Word and character counter,tools-text,should,yes,no,
+Second language with locale routes,i18n,could,yes,no,original has zh-TW
+Privacy-respecting analytics with opt-out,analytics,could,yes,no,or none at all
+Studio archetype: Photo Editor,tools-images,could,yes,no,its own M
+Studio archetype: PDF Editor fill sign redact,tools-pdf,could,yes,no,its own M
+CSV Studio grid editor,tools-data,could,yes,no,
+Media tools: trim audio and video to GIF,tools-media,could,yes,no,ffmpeg.wasm is heavy
+Unlock and protect PDF,tools-pdf,could,yes,no,
+Invoice Generator,tools-business,could,yes,no,
+HTTP Client,tools-developer,could,yes,no,CORS limits in browser
+AI Token Counter,tools-developer,could,yes,no,needs tokenizer files
+Markdown Editor,tools-text,could,yes,no,
+Social image maker,tools-social,could,yes,no,
+Privacy Center page,content,could,yes,no,write your own based on your real behaviour
+llms.txt machine-readable index,content,could,yes,no,generate from the registry
+Full 563-tool catalogue,catalog,could,yes,skip,their catalogue and copy; grow your own by demand
+Guides alternatives and compare articles,content,could,yes,skip,their SEO content
+Jellykit name logo and copy,brand,must,yes,skip,rebrand with /replica-brand
+Their search traffic and indexing,growth,could,yes,skip,not part of the product
+Compliance claims (GDPR HIPAA),content,could,yes,skip,do not repeat untested claims
+Third-party analytics stack,analytics,could,yes,skip,their vendor choices
