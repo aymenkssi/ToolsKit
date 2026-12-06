@@ -23,7 +23,7 @@ workers, local storage and an offline cache.
 | database | **none** | no user data leaves the browser. Contact messages are emailed, not stored |
 | auth | **none** | no accounts is part of the product |
 | payments | **none for now** | the original is free. If you charge later (Pro tools, a desktop app, a team licence), add Stripe Checkout in a later milestone |
-| email | Resend, from one route handler | the contact / tool-request form. Your own key, your own domain |
+| email | Brevo transactional API, from one route handler | the contact / tool-request form. Your own key, a sender verified in Brevo |
 | jobs | **none on a server.** One client-side "janitor" that runs at app start | it expires old handoff blobs and trims recents |
 | analytics | none at launch, or Plausible / Cloudflare Web Analytics with an opt-out | cookie-free. It never sees tool inputs |
 | hosting | Vercel (or Cloudflare Pages) | static pages on a CDN plus one function. Set the headers below |
@@ -90,7 +90,7 @@ Pages (all statically generated unless noted):
 | GET `/not-found` | 404 with search | anyone | — | S15 | — |
 | GET `/manifest.webmanifest`, `/sw.js` | PWA | browser | — | — | F12 |
 | GET `/llms.txt` | generated from the registry at build time | anyone | — | text | could |
-| POST `/api/contact` (dynamic) | validates, rate-limits, sends one email with Resend | anyone | `{name?, email, kind: contact\|tool-request, message, hp}` (hp = honeypot) | `204`, `400` invalid, `429` too many | S11 |
+| POST `/api/contact` (dynamic) | validates, rate-limits, sends one email with Brevo | anyone | `{name?, email, kind: contact\|tool-request, message, hp}` (hp = honeypot) | `204`, `400` invalid, `429` too many | S11 |
 
 Client modules (the real API of this app; each is one file with tests):
 
@@ -109,8 +109,8 @@ Webhooks in: none. Webhooks out: none.
 Jobs: `janitor` runs on app start in an idle callback. It deletes handoffs past
 `expiresAt` (1 hour) and trims recents to 30. Nothing runs on a server schedule.
 
-Third-party APIs: none in the core. Resend is the only one, with your own key in
-`RESEND_API_KEY` and your own sending domain. Never call any Jellykit endpoint.
+Third-party APIs: none in the core. Brevo is the only one (changed from Resend at the
+owner's request), with your own key in `BREVO_API_KEY` and a sender verified in Brevo. Never call any Jellykit endpoint.
 
 ## The parts that bite
 

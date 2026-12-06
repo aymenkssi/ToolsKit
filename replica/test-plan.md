@@ -117,7 +117,7 @@ zones, payments.
 
 | check | how | result |
 | --- | --- | --- |
-| Contact email actually arrives | needs `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM` | not run: no key in this environment |
+| Contact email actually arrives | needs `BREVO_API_KEY`, `CONTACT_TO`, `CONTACT_FROM` | not run: no key in this environment |
 | Real screen reader (VoiceOver / NVDA) | read through home, Merge, search palette | not run: no screen reader here. axe and keyboard checks pass |
 | Firefox and Safari | `createImageBitmap` and `OffscreenCanvas.convertToBlob` support, WebP encode in Safari | not run: Chromium only here |
 | Very large merges (several hundred MB) | memory behaviour near the 500 MB limit | not run |

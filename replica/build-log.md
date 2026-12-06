@@ -20,7 +20,7 @@ other hosts, no sideways scroll at 390, 1280 or 1440px.
 | S08 | Recent | 2026-12-06 | done | — | — |
 | S09 | Saved (favorites) | 2026-12-06 | done | — | — |
 | S10 | Settings | 2026-12-06 | done | — | install button only appears where the browser offers `beforeinstallprompt` (Chromium) |
-| S11 | Contact | 2026-12-06 | partial | email sending needs Resend env vars (`/replica-backend`) | — |
+| S11 | Contact | 2026-12-06 | partial | email sending needs Brevo env vars (`/replica-backend`) | — |
 | S12 | About, privacy, terms | 2026-12-06 | partial | privacy and terms are drafts that need review | — |
 | S13 | Guides | — | skip | their SEO content, out of scope | — |
 | S14 | Offline / install | 2026-12-06 | done | — | Turbopack workers read their settings from their URL's query string; a cached response served for them must not carry another URL (see BUG-007) |
@@ -55,7 +55,7 @@ needed for "Continue in" across tabs and is listed under F08.
 | Image Converter, Resizer, Remove Metadata | done | AVIF output is offered only where the browser can encode it (not Chromium today). Metadata is cut losslessly from JPEG, PNG and WebP; rotated photos are redrawn upright. |
 | CSV to JSON, JWT, Regex, Word Counter, Password, QR | done | the regex runs in a worker so a runaway pattern is stopped after 1.5 s. |
 | PWA | done | `/sw.js` is a route handler prerendered at build: it lists every page and every file in `.next/static` (64 files, 3.5 MB), so a tool never opened still works offline after the first visit. Hand-written, no Serwist (needs webpack). |
-| Contact email | not done | configuration only: `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM`. No key in this environment. |
+| Contact email | not done | configuration only: `BREVO_API_KEY`, `CONTACT_TO`, `CONTACT_FROM`. No key in this environment. |
 
 Deviation from `architecture.md`: the home page still hands files over in
 memory (fast, never stored). IndexedDB is used for tool-to-tool hand-off,

@@ -69,11 +69,11 @@ clone screenshots are in `clone-screens/` for the record.
 | Regex | not checked | a runaway pattern is stopped instead of freezing the tab | keep |
 | F13 language | English and Traditional Chinese | English only | later (could) |
 | Analytics | GA4, Clarity, PostHog, Cloudflare | none; CSP blocks any outside request | keep |
-| Contact | form, delivered by email | form and API built; sending needs `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM` | config only |
+| Contact | form, delivered by email | form and API built; sending needs `BREVO_API_KEY`, `CONTACT_TO`, `CONTACT_FROM` | config only |
 
 ## Next
 
-1. **Turn on contact email**: set the three Resend variables (`/replica-backend` covers it). Support goes from 50 to 100.
+1. **Turn on contact email**: set the three Brevo variables (`/replica-backend` covers it). Support goes from 50 to 100.
 2. **`/replica-entrepreneur`**: read what users of tools like this complain about, then choose the could-haves from that instead of from the original's catalogue.
 3. Then `/replica-brand` before launch: the name, logo and teal are placeholders.
 
@@ -111,7 +111,7 @@ layout   42.2  (6 screens compared)
 - tools-security               100.0  (1 features)
 
 ### Missing, in build order
-- [should] support: Contact and tool request form, partial  (form and /api/contact are built; sending needs RESEND_API_KEY, CONTACT_TO and CONTACT_FROM)
+- [should] support: Contact and tool request form, partial  (form and /api/contact are built; sending needs BREVO_API_KEY, CONTACT_TO and CONTACT_FROM)
 - [could] analytics: Privacy-respecting analytics with opt-out, no  (or none at all)
 - [could] content: llms.txt machine-readable index, no  (generate from the registry)
 - [could] i18n: Second language with locale routes, no  (original has zh-TW)
