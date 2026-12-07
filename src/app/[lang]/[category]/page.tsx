@@ -6,6 +6,7 @@ import { activeCategories, categoryHref, getCategory, toolHref, toolsIn } from "
 import { getLocale, getT } from "@/lib/i18n/server";
 import { JsonLd, absolute, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { trCat, trTool } from "@/lib/i18n";
+import { PdfGuide, pdfFaq } from "@/components/pages/pdf-guide";
 
 export function generateStaticParams() {
   return activeCategories().map((c) => ({ category: c.slug }));
@@ -16,8 +17,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[category]
   const tr = await getT();
   if (!c || !toolsIn(c.slug).length) return { robots: { index: false } };
   return pageMeta({
-    title: tr("{title}: free, in your browser", { title: tr(c.title) }),
-    description: tr("{description} Free online tools, no sign-up, and your files never leave your device.", { description: tr(c.description) }),
+    title: c.seo ? tr(c.seo.title) : tr("{title}: free, in your browser", { title: tr(c.title) }),
+    description: c.seo
+      ? tr(c.seo.description)
+      : tr("{description} Free online tools, no sign-up, and your files never leave your device.", { description: tr(c.description) }),
     path: categoryHref(c.slug),
   });
 }
@@ -41,6 +44,12 @@ export default async function CategoryPage({ params }: PageProps<"/[lang]/[categ
       name: cat.title,
       itemListElement: tools.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: absolute(toolHref(t.slug), locale) })),
     },
+    ...(cat.slug === "pdf"
+      ? [{
+          "@type": "FAQPage",
+          mainEntity: pdfFaq(tr).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        }]
+      : []),
   ];
   return (
     <div className="flex flex-col gap-10">
@@ -70,6 +79,8 @@ export default async function CategoryPage({ params }: PageProps<"/[lang]/[categ
           ))}
         </ul>
       </section>
+
+      {cat.slug === "pdf" && <PdfGuide tr={tr} />}
 
       <p className="text-sm text-muted">
         {tr("Missing something?")}{" "}<Link href="/contact/" className="font-semibold text-accent underline">{tr("Ask for a tool")}</Link>.

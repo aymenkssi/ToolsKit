@@ -13,6 +13,7 @@ export interface Category {
   name: string;
   title: string; // hub H1
   description: string;
+  seo?: { title: string; description: string };
 }
 
 export interface Tool {
@@ -34,10 +35,17 @@ export interface Tool {
   steps: string[];
   specs: [string, string][];
   faq: { q: string; a: string }[];
+  /** Search-engine title and description, written around what people type; the page's own copy stays as it is. */
+  seo?: { title: string; description: string };
 }
 
 export const CATEGORIES: Category[] = [
-  { slug: "pdf", name: "PDF", title: "PDF tools", description: "Edit, sign, combine, shrink and convert PDFs without sending them anywhere." },
+  { slug: "pdf", name: "PDF", title: "PDF tools", description: "Edit, sign, combine, shrink and convert PDFs without sending them anywhere.",
+    seo: {
+      title: "Free online PDF tools: edit, merge, compress, convert",
+      description: "Edit, merge, split, compress, sign, protect and convert PDF files for free. No sign-up, no upload: every tool runs right in your browser.",
+    },
+  },
   { slug: "images", name: "Images", title: "Image tools", description: "Shrink, convert and tidy up photos and graphics on your device." },
   { slug: "data", name: "Data", title: "Data tools", description: "Clean up and convert JSON and CSV right in the browser." },
   { slug: "developer", name: "Developer", title: "Developer tools", description: "Decode, test and inspect the bits of text developers handle every day." },
@@ -61,6 +69,10 @@ const PRIVACY_FAQ = {
 export const TOOLS: Tool[] = [
   {
     slug: "merge-pdf",
+    seo: {
+      title: "Merge PDF files online free: combine PDFs into one",
+      description: "Combine several PDF files into one, in the order you choose. Free, no sign-up, no file limit, no watermark, and your PDFs are never uploaded.",
+    },
     name: "Merge PDF",
     short: "Join several PDFs into one file, in the order you choose.",
     category: "pdf",
@@ -166,6 +178,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "compress-pdf",
+    seo: {
+      title: "Compress PDF online free: reduce PDF file size",
+      description: "Reduce the size of a PDF to email or upload it: choose the level and see the new size. Free, no sign-up, no watermark, and nothing is uploaded.",
+    },
     name: "Compress PDF",
     short: "Make a PDF smaller for email or upload limits.",
     category: "pdf",
@@ -199,6 +215,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "split-pdf",
+    seo: {
+      title: "Split PDF online free: extract pages or cut a PDF",
+      description: "Cut a PDF into several files or pull out the pages you need, by range or one file per page. Free, no sign-up, and the PDF never leaves your device.",
+    },
     name: "Split PDF",
     short: "Pull out pages or cut a PDF into several files.",
     category: "pdf",
@@ -803,6 +823,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "edit-pdf",
+    seo: {
+      title: "Edit PDF online free: change text, add images, sign",
+      description: "Edit a PDF for free: change its existing text, add text, images, highlights and your signature. No sign-up, no watermark, and the file stays on your device.",
+    },
     name: "PDF Editor",
     short: "Add text, drawings, highlights, images and signatures to a PDF.",
     category: "pdf",
@@ -839,6 +863,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "sign-pdf",
+    seo: {
+      title: "Sign PDF online free: add your signature to a PDF",
+      description: "Sign a PDF in seconds: draw your signature, type it or import a photo, then place it and add the date. Free, no account, and the document stays private.",
+    },
     name: "Sign PDF",
     short: "Draw, type or import your signature and place it on a PDF.",
     category: "pdf",
@@ -872,6 +900,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "organize-pdf",
+    seo: {
+      title: "Organize PDF pages online: reorder, rotate, delete",
+      description: "Reorder the pages of a PDF by dragging thumbnails, turn them and remove the ones you don't need. Free, no sign-up, and nothing is uploaded.",
+    },
     name: "Organize PDF Pages",
     short: "Reorder, rotate and delete the pages of a PDF, then save it.",
     category: "pdf",
@@ -907,6 +939,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "rotate-pdf",
+    seo: {
+      title: "Rotate PDF online free: turn pages and save",
+      description: "Turn sideways or upside-down PDF pages the right way, one page or all of them, and save the file. Free, no sign-up, no watermark, nothing uploaded.",
+    },
     name: "Rotate PDF",
     short: "Turn some or all pages of a PDF and save it the right way up.",
     category: "pdf",
@@ -934,6 +970,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "delete-pdf-pages",
+    seo: {
+      title: "Delete PDF pages online free: remove pages from a PDF",
+      description: "Remove blank or unwanted pages from a PDF: tick them or type ranges like 2-4, then save. Free, no sign-up, and the file stays on your device.",
+    },
     name: "Delete PDF Pages",
     short: "Remove pages from a PDF by clicking them or typing their numbers.",
     category: "pdf",
@@ -961,6 +1001,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "pdf-to-jpg",
+    seo: {
+      title: "PDF to JPG online free: convert PDF pages to images",
+      description: "Convert each page of a PDF to a JPG or PNG image, at 72, 150 or 300 dpi, in one image or a zip. Free, no sign-up, and nothing is uploaded.",
+    },
     name: "PDF to JPG",
     short: "Turn PDF pages into JPG or PNG images, one picture per page.",
     category: "pdf",
@@ -991,6 +1035,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "jpg-to-pdf",
+    seo: {
+      title: "JPG to PDF online free: convert images to PDF",
+      description: "Turn photos and images (JPG, PNG, WebP) into one PDF, A4 or Letter, with margins and the order you choose. Free, no sign-up, nothing uploaded.",
+    },
     name: "JPG to PDF",
     short: "Put photos and scans into one PDF, one image per page.",
     category: "pdf",
@@ -1021,6 +1069,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "add-page-numbers",
+    seo: {
+      title: "Add page numbers to PDF online free",
+      description: "Number the pages of a PDF: choose the position, the format (1, Page 1 of 10…) and skip the cover page. Free, no sign-up, nothing uploaded.",
+    },
     name: "Add Page Numbers to PDF",
     short: "Number the pages of a PDF, where and how you want.",
     category: "pdf",
@@ -1048,6 +1100,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "watermark-pdf",
+    seo: {
+      title: "Add a watermark to PDF online free",
+      description: "Stamp text such as CONFIDENTIAL or DRAFT across every page of a PDF, with size, colour, opacity and angle. Free, no sign-up, nothing uploaded.",
+    },
     name: "Watermark PDF",
     short: "Stamp text like CONFIDENTIAL or DRAFT across every page of a PDF.",
     category: "pdf",
@@ -1075,6 +1131,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "pdf-to-text",
+    seo: {
+      title: "PDF to text online free: extract text from a PDF",
+      description: "Get all the text out of a PDF, page by page, to copy it or save it as a .txt file. Free, no sign-up, and the PDF never leaves your device.",
+    },
     name: "PDF to Text",
     short: "Get all the text out of a PDF, to copy or save as a .txt file.",
     category: "pdf",
@@ -1165,6 +1225,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "protect-pdf",
+    seo: {
+      title: "Protect PDF with a password online free",
+      description: "Put a password on a PDF with AES-256 encryption, and block printing, copying or editing if you like. Free, and the file and password stay on your device.",
+    },
     name: "Protect PDF",
     short: "Put a password on a PDF, and choose whether it can be printed, copied or changed.",
     category: "pdf",
@@ -1193,6 +1257,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "unlock-pdf",
+    seo: {
+      title: "Unlock PDF online free: remove a PDF password",
+      description: "Remove the password from a PDF you can open, and lift its print and copy limits, to get a copy that opens straight away. Free and private.",
+    },
     name: "Unlock PDF",
     short: "Remove the password from a PDF you can open, and lift its print and copy limits.",
     category: "pdf",
@@ -1224,6 +1292,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "ocr-pdf",
+    seo: {
+      title: "OCR PDF online free: make a scanned PDF searchable",
+      description: "Turn a scanned PDF into a searchable one: its words become text you can find, select and copy, in French or English. Free and done on your device.",
+    },
     name: "OCR PDF",
     short: "Make a scanned PDF searchable: its words become text you can find, select and copy.",
     category: "pdf",
@@ -1285,6 +1357,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "word-to-pdf",
+    seo: {
+      title: "Word to PDF online free: convert DOCX to PDF",
+      description: "Convert a Word document (.docx) to PDF with its layout, pictures and tables, and check the preview first. Free, no sign-up, and nothing is uploaded.",
+    },
     name: "Word to PDF",
     short: "Turn a Word document (.docx) into a PDF, with its layout, pictures and tables.",
     category: "pdf",
@@ -1313,6 +1389,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "excel-to-pdf",
+    seo: {
+      title: "Excel to PDF online free: convert XLSX sheets to PDF",
+      description: "Convert the sheets of an Excel file (.xlsx) into clean PDF tables, in portrait or landscape, with the header row on every page. Free and private.",
+    },
     name: "Excel to PDF",
     short: "Print the sheets of an Excel file (.xlsx) as clean, readable PDF tables.",
     category: "pdf",

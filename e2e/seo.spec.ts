@@ -52,7 +52,7 @@ test.describe("SEO", () => {
   for (const [path, lang] of [["/tools/merge-pdf/", "en"], ["/fr/tools/merge-pdf/", "fr"]] as const) {
     test(`SEO-3 tool page ${lang}: title, description, canonical, hreflang, social tags, JSON-LD`, async ({ request }) => {
       const h = await head(request, path);
-      expect(h.title).toBe(lang === "en" ? "Merge PDF online, free and private · Atelino" : "Fusionner des PDF en ligne, gratuit et privé · Atelino");
+      expect(h.title).toBe(lang === "en" ? "Merge PDF files online free: combine PDFs into one · Atelino" : "Fusionner des PDF gratuitement : assembler plusieurs PDF en un · Atelino");
       expect(h.description!.length).toBeGreaterThanOrEqual(100);
       expect(h.description!.length).toBeLessThanOrEqual(160);
       expect(pathOf(h.canonical!)).toBe(path);

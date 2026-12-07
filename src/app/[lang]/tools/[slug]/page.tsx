@@ -19,8 +19,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/tools/[slu
   const tr = await getT();
   if (!t) return { robots: { index: false } };
   return pageMeta({
-    title: tr("{name} online, free and private", { name: tr(t.name) }),
-    description: tr("{short} Free, no sign-up, and it runs in your browser: nothing is uploaded.", { short: tr(t.short) }),
+    title: t.seo ? tr(t.seo.title) : tr("{name} online, free and private", { name: tr(t.name) }),
+    description: t.seo
+      ? tr(t.seo.description)
+      : tr("{short} Free, no sign-up, and it runs in your browser: nothing is uploaded.", { short: tr(t.short) }),
     path: toolHref(t.slug),
   });
 }
