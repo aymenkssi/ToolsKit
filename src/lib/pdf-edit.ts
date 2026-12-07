@@ -5,8 +5,21 @@
 export type FontFamily = "sans" | "serif" | "mono";
 
 /** What hides a line of the PDF's own text when it is being replaced: a box in the page's background colour. */
+/**
+ * The line a retyped text replaces: its words and how wide they were. The stand-in font is
+ * squeezed or stretched by the same ratio, so the line keeps its place and its width.
+ */
+export type Fit = { text: string; w: number };
+/** How much to stretch the stand-in font so `fit.text` is as wide as it was; 1 when there is nothing to match. */
+export function fitRatio(fit: Fit | undefined, natural: (text: string) => number) {
+  if (!fit) return 1;
+  const n = natural(fit.text);
+  if (!(n > 0) || !(fit.w > 0)) return 1;
+  const r = fit.w / n;
+  return r > 0.5 && r < 2 ? Math.round(r * 1000) / 1000 : 1;
+}
 export type Cover = { x: number; y: number; w: number; h: number; color: string; key: string };
-export type TextItem = { kind: "text"; id: string; page: number; x: number; y: number; text: string; size: number; color: string; font: FontFamily; bold: boolean; italic?: boolean; cover?: Cover };
+export type TextItem = { kind: "text"; id: string; page: number; x: number; y: number; text: string; size: number; color: string; font: FontFamily; bold: boolean; italic?: boolean; cover?: Cover; fit?: Fit };
 export type RectStyle = "highlight" | "whiteout" | "box";
 export type RectItem = { kind: "rect"; id: string; page: number; x: number; y: number; w: number; h: number; style: RectStyle; color: string; width: number };
 export type InkItem = { kind: "ink"; id: string; page: number; points: [number, number][]; color: string; width: number };
@@ -117,9 +130,14 @@ export function textLines(runs: RawText[], viewport: number[], families: Record<
 
   for (const { r, m } of placed) {
     const size = Math.hypot(m[2], m[3]);
-    const x = m[4];
+    const full = Math.max(0, r.width);
+    // Spaces at either end of a run take room but draw nothing: measure from the first letter to the last.
+    const per = r.str.length ? full / r.str.length : 0;
+    const lead = r.str.length - r.str.trimStart().length;
+    const trail = r.str.trim() ? r.str.length - r.str.trimEnd().length : 0;
+    const x = m[4] + per * lead;
     const baseline = m[5];
-    const w = Math.max(0, r.width);
+    const w = Math.max(0, full - per * (lead + trail));
     const line = lines.find(
       // Same baseline, size and font: a change of font (bold or italic words in a sentence)
       // starts a new piece, so each piece keeps its own style when it is retyped.
@@ -153,6 +171,7 @@ export function replaceLine(line: TextLine, page: number, id: string, look: { co
   const pad = Math.max(0.5, size * 0.06);
   return {
     kind: "text", id, page, text: line.text, size, color: look.color, font: line.font, bold: look.bold, italic: look.italic,
+    fit: { text: line.text, w: line.w },
     x: line.x, y: line.baseline - size * BASELINE[line.font],
     cover: { x: line.x - pad, y: line.top - pad, w: line.w + pad * 2, h: line.h + pad * 2, color: look.background, key: line.key },
   };

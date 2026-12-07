@@ -1,11 +1,11 @@
 // PDF changes made with pdf-lib: run inside the PDF worker, and in unit tests under Node.
 import {
   BlendMode, LineCapStyle, PDFDocument, StandardFonts, TextRenderingMode, beginText, concatTransformationMatrix, degrees, endText,
-  popGraphicsState, pushGraphicsState, rgb, setCharacterSqueeze, setFontAndSize, setTextMatrix, setTextRenderingMode, showText,
+  popGraphicsState, pushGraphicsState, rgb, setCharacterSqueeze, setFillingRgbColor, setFontAndSize, setTextMatrix, setTextRenderingMode, showText,
   type PDFFont, type PDFPage,
 } from "pdf-lib";
 import {
-  BASELINE, LINE_HEIGHT, frameFor, hexToRgb, numberAnchor, pageLabel,
+  BASELINE, LINE_HEIGHT, fitRatio, frameFor, hexToRgb, numberAnchor, pageLabel,
   type EditItem, type FontFamily, type ImagesIn, type NumbersIn, type OrganizeIn, type TextLayerPage, type WatermarkIn,
 } from "./pdf-edit";
 
@@ -94,11 +94,25 @@ export async function applyEdits(bytes: ArrayBuffer | Uint8Array, items: EditIte
       const c = it.cover;
       if (c) inFrame(page, ({ height }) => page.drawRectangle({ x: c.x, y: height - c.y - c.h, width: c.w, height: c.h, color: color(c.color) }));
       const lines = it.text.split(/\r?\n/).map((l) => safe.clean(l));
+      // Retyped lines keep the width of the font they replace (see Fit).
+      const squeeze = fitRatio(it.fit, (t) => safe.font.widthOfTextAtSize(new SafeText(safe.font).clean(t), it.size));
+      const key = squeeze !== 1 ? page.node.newFontDictionary(safe.font.name, safe.font.ref) : null;
       inFrame(page, ({ height }) => {
         lines.forEach((line, i) => {
           if (!line) return;
           const y = height - it.y - it.size * BASELINE[it.font] - i * it.size * LINE_HEIGHT;
-          page.drawText(line, { x: it.x, y, size: it.size, font: safe.font, color: color(it.color) });
+          if (!key) return page.drawText(line, { x: it.x, y, size: it.size, font: safe.font, color: color(it.color) });
+          page.pushOperators(
+            pushGraphicsState(),
+            setFillingRgbColor(...hexToRgb(it.color)),
+            beginText(),
+            setFontAndSize(key, it.size),
+            setCharacterSqueeze(squeeze * 100),
+            setTextMatrix(1, 0, 0, 1, it.x, y),
+            showText(safe.font.encodeText(line)),
+            endText(),
+            popGraphicsState(),
+          );
         });
       });
     } else if (it.kind === "rect") {

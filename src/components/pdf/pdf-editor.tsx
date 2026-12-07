@@ -14,7 +14,7 @@ import { PdfSummary } from "@/components/pages/pdf-summary";
 import { PageCanvas, usePdfView, useWidth } from "./page-canvas";
 import { SignatureDialog } from "./signature-dialog";
 import { prepareImage, type PreparedImage } from "@/lib/image-prep";
-import { LINE_HEIGHT, moveItem, replaceLine, type EditItem, type FontFamily, type RectStyle, type TextItem, type TextLine } from "@/lib/pdf-edit";
+import { LINE_HEIGHT, fitRatio, moveItem, replaceLine, type EditItem, type FontFamily, type RectStyle, type TextItem, type TextLine } from "@/lib/pdf-edit";
 import { fontStyle, pageLines, type ViewDoc } from "@/lib/pdf-view";
 import { baseName, downloadBlob } from "@/lib/output";
 import { publishOutput } from "@/lib/outbox";
@@ -31,6 +31,14 @@ const CSS_FONT: Record<FontFamily, string> = {
   serif: "'Times New Roman', Times, serif",
   mono: "'Courier New', Courier, monospace",
 };
+// Text widths in the browser's own fonts, for squeezing a retyped line to the width it had.
+let ruler: CanvasRenderingContext2D | null = null;
+function cssWidth(text: string, item: TextItem) {
+  ruler ??= document.createElement("canvas").getContext("2d");
+  if (!ruler) return 0;
+  ruler.font = `${item.italic ? "italic " : ""}${item.bold ? 700 : 400} 100px ${CSS_FONT[item.font]}`;
+  return (ruler.measureText(text).width * item.size) / 100;
+}
 const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64];
 const WIDTHS = [1, 2, 3, 5, 8];
 const MAX_PAGE_WIDTH = 920;
@@ -157,6 +165,8 @@ function ItemView({
       lineHeight: LINE_HEIGHT,
       color: item.color,
     };
+    const squeeze = typeof document === "undefined" ? 1 : fitRatio(item.fit, (t) => cssWidth(t, item));
+    if (squeeze !== 1) Object.assign(style, { transform: `scaleX(${squeeze})`, transformOrigin: "0 0" });
     if (editing) {
       const lines = item.text.split("\n");
       return (
@@ -709,42 +719,42 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
           </span>
         </div>
 
-        {(kindForStyle || sel) && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2 text-sm" aria-label={tr("Style")} role="group">
-            {kindForStyle === "text" && (
-              <>
-                <Select aria-label={tr("Font")} className="h-8 w-auto!" value={shownFont.font} onChange={(e) => changeStyle({ font: e.target.value as FontFamily })}>
-                  <option value="sans">{tr("Sans serif")}</option>
-                  <option value="serif">{tr("Serif")}</option>
-                  <option value="mono">{tr("Monospace")}</option>
-                </Select>
-                <Select aria-label={tr("Size")} className="h-8 w-auto!" value={shownFont.size} onChange={(e) => changeStyle({ size: Number(e.target.value) })}>
-                  {[...new Set([...SIZES, shownFont.size])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{s.toLocaleString(intlLocale(tr.locale))} pt</option>)}
-                </Select>
-                <IconButton size="sm" aria-label={tr("Bold")} aria-pressed={shownFont.bold} className={shownFont.bold ? "bg-accent-soft text-accent" : ""} onClick={() => changeStyle({ bold: !shownFont.bold })}>
-                  <Bold className="size-4" aria-hidden="true" />
-                </IconButton>
-                <IconButton size="sm" aria-label={tr("Italic")} aria-pressed={!!shownFont.italic} className={shownFont.italic ? "bg-accent-soft text-accent" : ""} onClick={() => changeStyle({ italic: !shownFont.italic })}>
-                  <Italic className="size-4" aria-hidden="true" />
-                </IconButton>
-              </>
-            )}
-            {(kindForStyle === "pen" || kindForStyle === "box") && (
-              <Select aria-label={tr("Line width")} className="h-8 w-auto!" value={shownWidth} onChange={(e) => changeStyle({ width: Number(e.target.value) })}>
-                {WIDTHS.map((w) => <option key={w} value={w}>{w} pt</option>)}
+        {/* Always there, so picking something doesn't push the pages down. */}
+        <div className="flex min-h-12 flex-wrap items-center gap-2 border-t border-border pt-2 text-sm" aria-label={tr("Style")} role="group">
+          {!kindForStyle && !sel && <span className="text-muted">{tr("Pick a tool, or click something you added, to change its style.")}</span>}
+          {kindForStyle === "text" && (
+            <>
+              <Select aria-label={tr("Font")} className="h-8 w-auto!" value={shownFont.font} onChange={(e) => changeStyle({ font: e.target.value as FontFamily })}>
+                <option value="sans">{tr("Sans serif")}</option>
+                <option value="serif">{tr("Serif")}</option>
+                <option value="mono">{tr("Monospace")}</option>
               </Select>
-            )}
-            {kindForStyle && kindForStyle !== "whiteout" && (
-              <label className="flex items-center gap-1.5 font-semibold">
-                {tr("Colour")}
-                <input type="color" value={shownColor} onChange={(e) => changeStyle({ color: e.target.value })} className="h-8 w-10 cursor-pointer rounded border border-border-input bg-surface p-0.5" />
-              </label>
-            )}
-            {sel && (
-              <Button size="sm" variant="ghost" className="ml-auto" icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => remove(sel.id)}>{tr("Delete")}</Button>
-            )}
-          </div>
-        )}
+              <Select aria-label={tr("Size")} className="h-8 w-auto!" value={shownFont.size} onChange={(e) => changeStyle({ size: Number(e.target.value) })}>
+                {[...new Set([...SIZES, shownFont.size])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{s.toLocaleString(intlLocale(tr.locale))} pt</option>)}
+              </Select>
+              <IconButton size="sm" aria-label={tr("Bold")} aria-pressed={shownFont.bold} className={shownFont.bold ? "bg-accent-soft text-accent" : ""} onClick={() => changeStyle({ bold: !shownFont.bold })}>
+                <Bold className="size-4" aria-hidden="true" />
+              </IconButton>
+              <IconButton size="sm" aria-label={tr("Italic")} aria-pressed={!!shownFont.italic} className={shownFont.italic ? "bg-accent-soft text-accent" : ""} onClick={() => changeStyle({ italic: !shownFont.italic })}>
+                <Italic className="size-4" aria-hidden="true" />
+              </IconButton>
+            </>
+          )}
+          {(kindForStyle === "pen" || kindForStyle === "box") && (
+            <Select aria-label={tr("Line width")} className="h-8 w-auto!" value={shownWidth} onChange={(e) => changeStyle({ width: Number(e.target.value) })}>
+              {WIDTHS.map((w) => <option key={w} value={w}>{w} pt</option>)}
+            </Select>
+          )}
+          {kindForStyle && kindForStyle !== "whiteout" && (
+            <label className="flex items-center gap-1.5 font-semibold">
+              {tr("Colour")}
+              <input type="color" value={shownColor} onChange={(e) => changeStyle({ color: e.target.value })} className="h-8 w-10 cursor-pointer rounded border border-border-input bg-surface p-0.5" />
+            </label>
+          )}
+          {sel && (
+            <Button size="sm" variant="ghost" className="ml-auto" icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => remove(sel.id)}>{tr("Delete")}</Button>
+          )}
+        </div>
       </div>
 
       <p className="text-sm text-secondary" aria-live="polite">{hint}</p>

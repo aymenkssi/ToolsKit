@@ -1111,6 +1111,7 @@ export const FR: Record<string, string> = {
   "Pick": "Choisir",
   "Pick a format, a quality and, if you want, a maximum width.": "Choisissez un format, une qualité et, si vous voulez, une largeur maximale.",
   "Pick a tool and click on a page; drag what you add to place it.": "Choisissez un outil et cliquez sur une page ; faites glisser ce que vous ajoutez pour le placer.",
+  "Pick a tool, or click something you added, to change its style.": "Choisissez un outil, ou cliquez sur un élément ajouté, pour modifier son style.",
   "Pick at least one kind of character.": "Choisissez au moins un type de caractère.",
   "Pick options such as ignore case or multiline.": "Choisissez des options comme ignorer la casse ou multiligne.",
   "Pick pages": "Choisir les pages",

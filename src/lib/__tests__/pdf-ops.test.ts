@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, degrees } from "pdf-lib";
 import { addNumbers, addTextLayer, applyEdits, imagesToPdf, organize, watermark } from "../pdf-ops";
-import { BASELINE, frameFor, numberAnchor, pageLabel, replaceLine, textLines, type EditItem } from "../pdf-edit";
+import { BASELINE, fitRatio, frameFor, numberAnchor, pageLabel, replaceLine, textLines, type EditItem } from "../pdf-edit";
 
 // A 1×1 red PNG.
 const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64"));
@@ -111,6 +111,24 @@ describe("the PDF's own text", () => {
     expect(lines.map((l) => l.text)).toEqual(["Client:", "12 rue des Lilas", ", Paris"]);
   });
 
+  it("measures from the first letter: spaces at either end of a run don't move the line", () => {
+    // "  Indented  " is 12 characters over 72 pt: 6 pt per character.
+    const [line] = textLines([run("  Indented  ", 50, 800, 12, 72)], vp);
+    expect(line.text).toBe("Indented");
+    expect(line.x).toBe(62);
+    expect(line.w).toBe(48);
+    const two = textLines([run("Hello ", 50, 800, 12, 36), run("world", 86, 800, 12, 30)], vp);
+    expect(two.map((l) => l.text)).toEqual(["Hello world"]);
+  });
+
+  it("squeezes the stand-in font to the width the line had", () => {
+    expect(fitRatio({ text: "abc", w: 90 }, () => 100)).toBe(0.9);
+    expect(fitRatio(undefined, () => 100)).toBe(1);
+    // Way off means the measure can't be trusted: leave the font as it is.
+    expect(fitRatio({ text: "abc", w: 10 }, () => 100)).toBe(1);
+    expect(fitRatio({ text: "", w: 10 }, () => 0)).toBe(1);
+  });
+
   it("leaves out rotated text and empty runs", () => {
     const turned = { str: "Side", transform: [0, 12, -12, 0, 30, 400], width: 20, fontName: "f1" };
     expect(textLines([turned, run(" ", 50, 800, 12, 3)], vp)).toEqual([]);
@@ -122,6 +140,7 @@ describe("the PDF's own text", () => {
     expect(it.y + it.size * BASELINE.sans).toBeCloseTo(42);
     expect(it.cover!.x).toBeLessThan(50);
     expect(it.cover!.x + it.cover!.w).toBeGreaterThan(110);
+    expect(it.fit).toEqual({ text: "Old words", w: 60 });
     const out = await applyEdits(await sample(1), [{ ...it, text: "New words" }]);
     const doc = await PDFDocument.load(out.bytes);
     expect(doc.getPageCount()).toBe(1);
