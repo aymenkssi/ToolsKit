@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import {
-  Bold, CalendarDays, Download, Eraser, Highlighter, ImagePlus, MousePointer2, PenLine, Redo2, RotateCcw, Signature, Square, Trash2, Type, Undo2,
+  Bold, CalendarDays, Italic, Download, Eraser, Highlighter, ImagePlus, MousePointer2, PenLine, Redo2, RotateCcw, Signature, Square, Trash2, Type, Undo2,
 } from "lucide-react";
 import { useEffect, useReducer, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { PageCanvas, usePdfView, useWidth } from "./page-canvas";
 import { SignatureDialog } from "./signature-dialog";
 import { prepareImage, type PreparedImage } from "@/lib/image-prep";
 import { LINE_HEIGHT, moveItem, replaceLine, type EditItem, type FontFamily, type RectStyle, type TextItem, type TextLine } from "@/lib/pdf-edit";
-import { isBoldFont, pageLines, type ViewDoc } from "@/lib/pdf-view";
+import { fontStyle, pageLines, type ViewDoc } from "@/lib/pdf-view";
 import { baseName, downloadBlob } from "@/lib/output";
 import { publishOutput } from "@/lib/outbox";
 import { intlLocale } from "@/lib/i18n";
@@ -152,6 +152,7 @@ function ItemView({
       top: item.y * scale,
       fontFamily: CSS_FONT[item.font],
       fontWeight: item.bold ? 700 : 400,
+      fontStyle: item.italic ? "italic" : "normal",
       fontSize: item.size * scale,
       lineHeight: LINE_HEIGHT,
       color: item.color,
@@ -333,7 +334,7 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
   const [tool, setTool] = useState<Tool>("select");
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [style, setStyle] = useState({ font: "sans" as FontFamily, size: 14, bold: false, colors: DEFAULT_COLOR, width: 2 });
+  const [style, setStyle] = useState({ font: "sans" as FontFamily, size: 14, bold: false, italic: false, colors: DEFAULT_COLOR, width: 2 });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [signOpen, setSignOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -391,7 +392,7 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
   };
 
   function addText(page: number, x: number, y: number, text = "") {
-    const it: TextItem = { kind: "text", id: uid(), page, x, y, text, size: style.size, color: style.colors.text, font: style.font, bold: style.bold };
+    const it: TextItem = { kind: "text", id: uid(), page, x, y, text, size: style.size, color: style.colors.text, font: style.font, bold: style.bold, italic: style.italic };
     set((list) => [...list, it]);
     setSelected(it.id);
     setEditing(text ? null : it.id);
@@ -470,8 +471,15 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
   }
 
   function onPagePointerUp(_e: PointerEvent<HTMLDivElement>, page: number) {
-    if (drag.current) {
+    const d = drag.current;
+    if (d) {
       drag.current = null;
+      // A press on a text without moving it opens it for typing. (The page holds the
+      // pointer during a press, so the text itself never receives click or double-click.)
+      if (!d.moved && d.mode === "move" && d.item.kind === "text" && editing !== d.id) {
+        dispatch({ type: "checkpoint" });
+        setEditing(d.id);
+      }
       return;
     }
     if (!draft || draft.page !== page) return;
@@ -551,7 +559,7 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
   }
 
   // Style changes apply to the selected item, and become the default for the next one.
-  function changeStyle(patch: Partial<{ font: FontFamily; size: number; bold: boolean; width: number; color: string }>) {
+  function changeStyle(patch: Partial<{ font: FontFamily; size: number; bold: boolean; italic: boolean; width: number; color: string }>) {
     const { color, ...rest } = patch;
     const kind: Exclude<Tool, "select"> | null = sel
       ? sel.kind === "text" ? "text" : sel.kind === "ink" ? "pen" : sel.kind === "rect" ? sel.style : null
@@ -580,8 +588,7 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
     currentPage.current = page;
     const canvas = el.closest("[data-page]")?.querySelector("canvas") ?? null;
     const look = sampleLook(canvas, line, scale);
-    const bold = await isBoldFont(view!.doc, page, line.fontName);
-    const it = replaceLine(line, page, uid(), { ...look, bold });
+    const it = replaceLine(line, page, uid(), { ...look, ...(await fontStyle(view!.doc, page, line.fontName)) });
     set((list) => [...list, it]);
     setSelected(it.id);
     setEditing(it.id);
@@ -716,6 +723,9 @@ export function PdfEditor({ slug, mode = "edit" }: { slug: string; mode?: "edit"
                 </Select>
                 <IconButton size="sm" aria-label={tr("Bold")} aria-pressed={shownFont.bold} className={shownFont.bold ? "bg-accent-soft text-accent" : ""} onClick={() => changeStyle({ bold: !shownFont.bold })}>
                   <Bold className="size-4" aria-hidden="true" />
+                </IconButton>
+                <IconButton size="sm" aria-label={tr("Italic")} aria-pressed={!!shownFont.italic} className={shownFont.italic ? "bg-accent-soft text-accent" : ""} onClick={() => changeStyle({ italic: !shownFont.italic })}>
+                  <Italic className="size-4" aria-hidden="true" />
                 </IconButton>
               </>
             )}

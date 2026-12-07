@@ -684,6 +684,7 @@ export const FR: Record<string, string> = {
   "It is fine for everyday use, but it isn't audited. For a draw with legal weight, use an official process.": "Il convient à un usage courant, mais il n'est pas certifié. Pour un tirage ayant une valeur légale, passez par une procédure officielle.",
   "It is repeated at the top of every page.": "Elle est répétée en haut de chaque page.",
   "It stays on this device and is only added to this PDF.": "Elle reste sur cet appareil et n'est ajoutée qu'à ce PDF.",
+  "Italic": "Italique",
   "JavaScript (ECMAScript), as in browsers and Node.js": "JavaScript (ECMAScript), comme dans les navigateurs et Node.js",
   "Join several PDFs into one file, in the order you choose.": "Réunissez plusieurs PDF en un seul fichier, dans l'ordre de votre choix.",
   "JPEG (works everywhere)": "JPEG (s'ouvre partout)",

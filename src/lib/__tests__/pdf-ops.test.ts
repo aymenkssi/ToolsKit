@@ -106,6 +106,11 @@ describe("the PDF's own text", () => {
     expect(new Set(lines.map((l) => l.key)).size).toBe(4);
   });
 
+  it("starts a new piece where the font changes, so bold or italic words keep their style", () => {
+    const lines = textLines([run("Client:", 50, 800, 12, 40, "f1"), run("12 rue des Lilas", 92, 800, 12, 90, "f2"), run(", Paris", 182, 800, 12, 36, "f1")], vp);
+    expect(lines.map((l) => l.text)).toEqual(["Client:", "12 rue des Lilas", ", Paris"]);
+  });
+
   it("leaves out rotated text and empty runs", () => {
     const turned = { str: "Side", transform: [0, 12, -12, 0, 30, 400], width: 20, fontName: "f1" };
     expect(textLines([turned, run(" ", 50, 800, 12, 3)], vp)).toEqual([]);
@@ -113,7 +118,7 @@ describe("the PDF's own text", () => {
 
   it("puts the replacement on the same baseline over a cover, and writes both", async () => {
     const [line] = textLines([run("Old words", 50, 800, 12, 60)], vp);
-    const it = replaceLine(line, 0, "r1", { color: "#222222", background: "#ffffff", bold: false });
+    const it = replaceLine(line, 0, "r1", { color: "#222222", background: "#ffffff", bold: false, italic: false });
     expect(it.y + it.size * BASELINE.sans).toBeCloseTo(42);
     expect(it.cover!.x).toBeLessThan(50);
     expect(it.cover!.x + it.cover!.w).toBeGreaterThan(110);

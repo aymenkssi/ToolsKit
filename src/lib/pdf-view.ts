@@ -11,7 +11,8 @@ export type ViewDoc = { doc: PDFDocumentProxy; sizes: { width: number; height: n
 export async function openView(bytes: ArrayBuffer | Uint8Array): Promise<ViewDoc> {
   const pdfjs = await loadPdfJs();
   // pdf.js takes ownership of the buffer it is given: hand it a copy.
-  const task = pdfjs.getDocument(docParams(new Uint8Array(bytes).slice()));
+  // Font names are kept so the editor can tell bold and italic text apart.
+  const task = pdfjs.getDocument({ ...docParams(new Uint8Array(bytes).slice()), fontExtraProperties: true });
   const doc = await task.promise;
   const sizes: { width: number; height: number }[] = [];
   for (let n = 1; n <= doc.numPages; n++) {
@@ -106,14 +107,19 @@ export async function pageLines(doc: PDFDocumentProxy, index: number): Promise<T
   return textLines(runs, page.getViewport({ scale: 1 }).transform, families);
 }
 
-/** Whether a font of the page is bold, once pdf.js has loaded it to draw the page. */
-export async function isBoldFont(doc: PDFDocumentProxy, index: number, fontName: string) {
+/** Whether a font of the page is bold or italic, from its flags and its real name ("ABCDEF+Arial-BoldItalicMT"). */
+export async function fontStyle(doc: PDFDocumentProxy, index: number, fontName: string) {
+  const fromName = (name: string) => ({
+    bold: /bold|black|heavy|semibold|demibold|extrabold|[-,]bd\b/i.test(name),
+    italic: /italic|oblique|[-,]it\b/i.test(name),
+  });
   try {
     const page = await doc.getPage(index + 1);
-    if (!page.commonObjs.has(fontName)) return /bold|black|heavy/i.test(fontName);
-    const font = page.commonObjs.get(fontName) as { bold?: boolean; black?: boolean; loadedName?: string; fallbackName?: string };
-    return !!(font.bold || font.black);
+    if (!page.commonObjs.has(fontName)) return fromName(fontName);
+    const font = page.commonObjs.get(fontName) as { bold?: boolean; black?: boolean; italic?: boolean; name?: string };
+    const named = fromName(font.name ?? "");
+    return { bold: !!(font.bold || font.black) || named.bold, italic: !!font.italic || named.italic };
   } catch {
-    return false;
+    return { bold: false, italic: false };
   }
 }

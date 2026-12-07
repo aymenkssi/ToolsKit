@@ -62,10 +62,11 @@ export class SafeText {
   }
 }
 
-const FONT_NAMES: Record<FontFamily, [StandardFonts, StandardFonts]> = {
-  sans: [StandardFonts.Helvetica, StandardFonts.HelveticaBold],
-  serif: [StandardFonts.TimesRoman, StandardFonts.TimesRomanBold],
-  mono: [StandardFonts.Courier, StandardFonts.CourierBold],
+// Regular, bold, italic, bold italic.
+const FONT_NAMES: Record<FontFamily, [StandardFonts, StandardFonts, StandardFonts, StandardFonts]> = {
+  sans: [StandardFonts.Helvetica, StandardFonts.HelveticaBold, StandardFonts.HelveticaOblique, StandardFonts.HelveticaBoldOblique],
+  serif: [StandardFonts.TimesRoman, StandardFonts.TimesRomanBold, StandardFonts.TimesRomanItalic, StandardFonts.TimesRomanBoldItalic],
+  mono: [StandardFonts.Courier, StandardFonts.CourierBold, StandardFonts.CourierOblique, StandardFonts.CourierBoldOblique],
 };
 
 function finish(doc: PDFDocument) {
@@ -78,9 +79,9 @@ export async function applyEdits(bytes: ArrayBuffer | Uint8Array, items: EditIte
   const doc = await load(bytes);
   const pages = doc.getPages();
   const fonts = new Map<string, SafeText>();
-  const fontFor = async (family: FontFamily, bold: boolean) => {
-    const key = `${family}-${bold}`;
-    if (!fonts.has(key)) fonts.set(key, new SafeText(await doc.embedFont(FONT_NAMES[family][bold ? 1 : 0])));
+  const fontFor = async (family: FontFamily, bold: boolean, italic = false) => {
+    const key = `${family}-${bold}-${italic}`;
+    if (!fonts.has(key)) fonts.set(key, new SafeText(await doc.embedFont(FONT_NAMES[family][(bold ? 1 : 0) + (italic ? 2 : 0)])));
     return fonts.get(key)!;
   };
   const images = new Map<string, Awaited<ReturnType<PDFDocument["embedPng"]>>>();
@@ -89,7 +90,7 @@ export async function applyEdits(bytes: ArrayBuffer | Uint8Array, items: EditIte
     const page = pages[it.page];
     if (!page) continue;
     if (it.kind === "text") {
-      const safe = await fontFor(it.font, it.bold);
+      const safe = await fontFor(it.font, it.bold, it.italic);
       const c = it.cover;
       if (c) inFrame(page, ({ height }) => page.drawRectangle({ x: c.x, y: height - c.y - c.h, width: c.w, height: c.h, color: color(c.color) }));
       const lines = it.text.split(/\r?\n/).map((l) => safe.clean(l));

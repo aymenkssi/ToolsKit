@@ -70,6 +70,13 @@ test.describe("PDF Editor", () => {
     await expect(page.getByRole("button", { name: "Text: Page une sur deux" })).toBeVisible();
     // The replaced line can't be picked a second time; the new text is edited instead.
     await expect(line).toHaveCount(0);
+    // A single click on the new text opens it again for typing.
+    await page.getByRole("button", { name: "Text: Page une sur deux" }).click();
+    await expect(box).toHaveValue("Page une sur deux");
+    await page.keyboard.press("End");
+    await page.keyboard.type(" (bis)");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Text: Page une sur deux (bis)" })).toBeVisible();
 
     // Emptying a line erases it from the page.
     await page.getByRole("button", { name: "Edit the text: A sample file made in your browser by Atelino." }).first().click();
