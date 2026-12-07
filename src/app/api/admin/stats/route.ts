@@ -23,12 +23,13 @@ export async function GET(req: NextRequest) {
     return Response.json({ error: "store-unavailable" }, { status: 503 });
   }
   const byDay = new Map(rows.map((r) => [r.day, r]));
-  const views: Counts = {}, tools: Counts = {}, lang: Counts = {}, device: Counts = {};
+  const views: Counts = {}, tools: Counts = {}, lang: Counts = {}, device: Counts = {}, country: Counts = {};
   for (const r of rows) {
     add(views, r.views);
     add(tools, r.tools);
     add(lang, r.lang);
     add(device, r.device);
+    add(country, r.country ?? {});
   }
   return Response.json(
     {
@@ -40,6 +41,7 @@ export async function GET(req: NextRequest) {
       tools: top(tools),
       lang: top(lang),
       device: top(device),
+      country: top(country, 250),
     },
     { headers: noStore },
   );

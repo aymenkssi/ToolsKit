@@ -19,9 +19,10 @@ export interface Day {
   tools: Counts; // by tool slug: results produced
   lang: Counts;
   device: Counts;
+  country: Counts; // by two-letter country code, or "unknown"
 }
 
-export type Hit = { day: string; kind: "view"; path: string; lang: string; device: string } | { day: string; kind: "tool"; slug: string };
+export type Hit = { day: string; kind: "view"; path: string; lang: string; device: string; country: string } | { day: string; kind: "tool"; slug: string };
 
 export interface Store {
   kind: "mongodb" | "memory";
@@ -32,7 +33,7 @@ export interface Store {
   days(from: string, to: string): Promise<Day[]>;
 }
 
-const emptyDay = (day: string): Day => ({ day, views: {}, tools: {}, lang: {}, device: {} });
+const emptyDay = (day: string): Day => ({ day, views: {}, tools: {}, lang: {}, device: {}, country: {} });
 const inc = (c: Counts, k: string) => void (c[k] = (c[k] ?? 0) + 1);
 
 export function memoryStore(): Store {
@@ -45,7 +46,7 @@ export function memoryStore(): Store {
     async addHit(h) {
       const d = days.get(h.day) ?? emptyDay(h.day);
       days.set(h.day, d);
-      if (h.kind === "view") { inc(d.views, h.path); inc(d.lang, h.lang); inc(d.device, h.device); }
+      if (h.kind === "view") { inc(d.views, h.path); inc(d.lang, h.lang); inc(d.device, h.device); inc(d.country, h.country); }
       else inc(d.tools, h.slug);
     },
     async days(from, to) {
@@ -78,7 +79,7 @@ export function mongoStore(uri: string, dbName: string): Store {
     async addHit(h) {
       const $inc: Record<string, number> =
         h.kind === "view"
-          ? { [`views.${field(h.path)}`]: 1, [`lang.${field(h.lang)}`]: 1, [`device.${field(h.device)}`]: 1 }
+          ? { [`views.${field(h.path)}`]: 1, [`lang.${field(h.lang)}`]: 1, [`device.${field(h.device)}`]: 1, [`country.${field(h.country)}`]: 1 }
           : { [`tools.${field(h.slug)}`]: 1 };
       await (await daysCol()).updateOne({ _id: h.day }, { $inc, $setOnInsert: { day: h.day } }, { upsert: true });
     },

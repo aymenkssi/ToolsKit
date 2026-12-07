@@ -1,8 +1,10 @@
 // Anonymous counters. Adds one to today's count for a page or a tool and
 // stores nothing else: no IP address, no cookie, no user agent, no identifier.
+// The country is read from the IP address in memory; only its code is counted.
 import { deviceOf, isBot, isToolSlug, statPath } from "@/lib/stats";
 import { getStore, parisDay } from "@/lib/server/store";
 import { statsEnabled } from "@/lib/server/settings";
+import { countryOf } from "@/lib/server/geo";
 
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 60;
@@ -40,7 +42,7 @@ export async function POST(req: Request) {
   try {
     if (body.k === "view" && typeof body.p === "string") {
       const page = statPath(body.p);
-      if (page) await getStore().addHit({ day, kind: "view", path: page.path, lang: page.lang, device: deviceOf(ua) });
+      if (page) await getStore().addHit({ day, kind: "view", path: page.path, lang: page.lang, device: deviceOf(ua), country: await countryOf(req.headers) });
     } else if (body.k === "tool" && isToolSlug(body.s)) {
       await getStore().addHit({ day, kind: "tool", slug: body.s });
     }

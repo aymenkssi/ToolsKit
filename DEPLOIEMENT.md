@@ -364,6 +364,13 @@ docker image prune -f
 
 Ces deux commandes ne touchent ni aux conteneurs en marche ni aux données (volumes) d'Atelino et de Waselni.
 
+### Pays des visiteurs (statistiques)
+
+L'onglet Statistiques de l'admin indique le pays des visiteurs. Il est déduit de l'adresse IP transmise par Traefik (en-tête `X-Forwarded-For`), grâce à la base gratuite DB-IP fournie avec le site : rien n'est envoyé à un service extérieur, et seul le code du pays est enregistré, jamais l'adresse.
+
+- Si la quasi-totalité des visites apparaît en « Inconnu », Traefik ne transmet pas la vraie adresse du visiteur (par exemple s'il est lui-même derrière un autre proxy). Avec Cloudflare devant le site, c'est son en-tête `CF-IPCountry` qui est utilisé.
+- La base DB-IP est mise à jour chaque mois. Pour en profiter, de temps en temps, sur votre ordinateur : `npm update @ip-location-db/dbip-country-mmdb`, puis poussez et mettez le site à jour comme ci-dessus.
+
 ---
 
 ## 10. Dépannage

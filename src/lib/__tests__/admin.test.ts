@@ -92,7 +92,18 @@ describe("/api/hit", () => {
     expect(stats.pages).toEqual([{ key: "/tools/merge-pdf/", count: 1 }]);
     expect(stats.lang).toEqual([{ key: "fr", count: 1 }]);
     expect(stats.device).toEqual([{ key: "desktop", count: 1 }]);
+    // The country of 9.9.9.9 is counted; the address itself is never stored.
+    expect(stats.country).toEqual([{ key: expect.stringMatching(/^[A-Z]{2}$/), count: 1 }]);
+    expect(JSON.stringify(stats)).not.toContain("9.9.9.9");
     expect(stats.daily.at(-1).day).toBe(parisDay());
+  });
+  it("reads the country from a CDN header or the address, and counts the rest as unknown", async () => {
+    const { countryOf } = await import("@/lib/server/geo");
+    expect(await countryOf(new Headers({ "cf-ipcountry": "fr", "x-forwarded-for": "8.8.8.8" }))).toBe("FR");
+    expect(await countryOf(new Headers({ "cf-ipcountry": "XX", "x-forwarded-for": "8.8.8.8" }))).toBe("US");
+    expect(await countryOf(new Headers({ "x-forwarded-for": "10.0.0.1" }))).toBe("unknown");
+    expect(await countryOf(new Headers({ "x-forwarded-for": "not an ip" }))).toBe("unknown");
+    expect(await countryOf(new Headers())).toBe("unknown");
   });
   it("counts nothing once the owner switches it off", async () => {
     const cookie = await signIn();

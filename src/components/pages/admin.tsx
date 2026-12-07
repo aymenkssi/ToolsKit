@@ -32,6 +32,7 @@ type Stats = {
   tools: Row[];
   lang: Row[];
   device: Row[];
+  country?: Row[];
 };
 
 type Phase = "loading" | "signed-out" | "not-configured" | "unavailable" | "ready";
@@ -415,6 +416,7 @@ function StatsSection({ enabled }: { enabled: boolean }) {
             <CountTable caption={tr("Language")} rows={stats.lang.map((r) => ({ label: tr(LANG[r.key] ?? r.key), count: r.count }))} nf={nf} />
             <CountTable caption={tr("Device")} rows={stats.device.map((r) => ({ label: tr(DEVICE[r.key] ?? r.key), count: r.count }))} nf={nf} />
           </div>
+          <Countries rows={stats.country ?? []} nf={nf} />
         </>
       )}
     </section>
@@ -478,6 +480,67 @@ function DailyChart({ daily, nf }: { daily: Stats["daily"]; nf: Intl.NumberForma
           </tbody>
         </table>
       </details>
+    </Card>
+  );
+}
+
+/** Two regional-indicator letters make the flag emoji for a country code. */
+const flag = (code: string) => String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+
+/** Page views by visitor country: a bar per country, the top ten shown, the rest one click away. */
+function Countries({ rows, nf }: { rows: Row[]; nf: Intl.NumberFormat }) {
+  const tr = useT();
+  const locale = useLocale();
+  const names = new Intl.DisplayNames([intlLocale(locale)], { type: "region" });
+  const total = rows.reduce((a, r) => a + r.count, 0);
+  const max = Math.max(1, ...rows.map((r) => r.count));
+  const known = rows.filter((r) => r.key !== "unknown").length;
+  const name = (code: string) => {
+    if (code === "unknown") return tr("Unknown");
+    try { return names.of(code) ?? code; } catch { return code; }
+  };
+  const row = (r: Row) => (
+    <tr key={r.key} className="border-t border-border">
+      <th scope="row" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">
+        <span aria-hidden="true" className="mr-2">{r.key === "unknown" ? "🌐" : flag(r.key)}</span>
+        {name(r.key)}
+      </th>
+      <td className="hidden w-full py-1.5 sm:table-cell" aria-hidden="true">
+        <div className="h-2 rounded-full bg-accent" style={{ width: `${(r.count / max) * 100}%`, minWidth: 2 }} />
+      </td>
+      <td className="py-1.5 pl-4 text-right whitespace-nowrap tabular-nums">{nf.format(r.count)}</td>
+      <td className="py-1.5 pl-4 text-right whitespace-nowrap text-muted tabular-nums">{Math.round((r.count / total) * 100)}%</td>
+    </tr>
+  );
+  return (
+    <Card className="p-5">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-semibold">{tr("Visitors' countries")}</h3>
+        {known > 0 && <p className="text-sm text-secondary">{tr(known === 1 ? "{n} country" : "{n} countries", { n: known })}</p>}
+      </div>
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">{tr("Nothing counted yet.")}</p>
+      ) : (
+        <>
+          <table className="w-full text-sm">
+            <caption className="sr-only">{tr("Page views by visitor country")}</caption>
+            <tbody>{rows.slice(0, 10).map(row)}</tbody>
+          </table>
+          {rows.length > 10 && (
+            <details className="mt-2 text-sm">
+              <summary className="cursor-pointer text-secondary">{tr("Show all {n}", { n: rows.length })}</summary>
+              <table className="mt-1 w-full">
+                <caption className="sr-only">{tr("Other countries")}</caption>
+                <tbody>{rows.slice(10).map(row)}</tbody>
+              </table>
+            </details>
+          )}
+        </>
+      )}
+      <p className="mt-3 text-xs text-muted">
+        {tr("Counted from page views since this view was added. Only the country is kept, never the IP address.")}{" "}
+        <a href="https://db-ip.com" className="underline" rel="noopener noreferrer" target="_blank">IP Geolocation by DB-IP</a>
+      </p>
     </Card>
   );
 }
