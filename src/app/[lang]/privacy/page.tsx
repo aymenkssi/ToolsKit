@@ -11,7 +11,7 @@ export default async function PrivacyPage() {
   const tr = await getT();
   return (
     <div className="flex max-w-2xl flex-col gap-4 text-secondary">
-      <h1 className="text-2xl text-text">{tr("Privacy")}</h1>
+      <h1 className="text-2xl text-text">{tr("Privacy policy: your files never leave your device")}</h1>
       <p className="text-sm text-muted">{tr("Last updated 8 December 2026.")}</p>
       <h2 className="mt-2 text-lg text-text">{tr("Your files")}</h2>
       <p>{tr("Files and text you open in a tool are processed by your browser on your device. They are not uploaded, stored or logged. The site's security policy only allows network requests back to this site.")}</p>

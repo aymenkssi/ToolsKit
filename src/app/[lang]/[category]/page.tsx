@@ -55,7 +55,10 @@ export default async function CategoryPage({ params }: PageProps<"/[lang]/[categ
     <div className="flex flex-col gap-10">
       <JsonLd data={jsonLd} />
       <header>
-        <h1 className="text-2xl">{cat.title}</h1>
+        <h1 className="text-2xl">
+          {cat.title}
+          <span className="mt-1 block text-base font-normal text-secondary">{tr("Free online tools: your files stay on your device")}</span>
+        </h1>
         <p className="mt-2 max-w-2xl text-secondary">{cat.description}</p>
         <p className="mt-2 text-sm text-muted">{tr(tools.length === 1 ? "{n} tool" : "{n} tools", { n: tools.length })}</p>
       </header>

@@ -56,6 +56,6 @@ test.describe("F03 find a tool by search", () => {
     await expect(second).toHaveAttribute("aria-selected", "true");
     const name = (await second.innerText()).split("\n")[0];
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
   });
 });

@@ -88,7 +88,7 @@ test.describe("Case, timestamp and colour", () => {
 test.describe("French", () => {
   test("FR-B64 the tool page is translated", async ({ page }) => {
     await page.goto("/fr/tools/base64/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Encodeur et décodeur Base64");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Encodeur et décodeur Base64");
     await expect(page.getByRole("radio", { name: "Décoder" })).toBeVisible();
     await expectAccessible(page);
   });

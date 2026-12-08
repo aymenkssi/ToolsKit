@@ -18,7 +18,7 @@ export default async function AllToolsPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-2xl">{tr("All tools")}</h1>
+        <h1 className="text-2xl">{tr("All Atelino tools: PDF, images, text and more")}</h1>
         <p className="mt-2 text-secondary">{tr("{n} tools, grouped by what they work on.", { n: TOOLS.length })}</p>
       </header>
       <AllTools />

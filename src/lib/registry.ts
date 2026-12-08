@@ -61,7 +61,7 @@ export const CATEGORIES: Category[] = [
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/bmp"];
 
-const PRIVACY_FAQ = {
+export const PRIVACY_FAQ = {
   q: "Do my files leave my computer?",
   a: "No. This tool runs inside your browser tab. The page makes no network request with your data, and you can check that yourself in your browser's developer tools.",
 };
@@ -179,7 +179,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "compress-pdf",
     seo: {
-      title: "Compress PDF online free: reduce PDF file size",
+      title: "Compress PDF online free: make files smaller",
       description: "Reduce the size of a PDF to email or upload it: choose the level and see the new size. Free, no sign-up, no watermark, and nothing is uploaded.",
     },
     name: "Compress PDF",
@@ -216,7 +216,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "split-pdf",
     seo: {
-      title: "Split PDF online free: extract pages or cut a PDF",
+      title: "Split PDF online free: extract or separate pages",
       description: "Cut a PDF into several files or pull out the pages you need, by range or one file per page. Free, no sign-up, and the PDF never leaves your device.",
     },
     name: "Split PDF",
@@ -799,6 +799,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "color-converter",
+    seo: {
+      title: "HEX to RGB, HSL and OKLCH colour converter, free",
+      description: "Convert a colour between HEX, RGB, HSL and OKLCH codes and check the contrast of two colours for readable text. Free, instant, in your browser.",
+    },
     name: "Colour Converter",
     short: "Convert colours between HEX, RGB, HSL and OKLCH, and check contrast.",
     category: "design",
@@ -864,7 +868,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "sign-pdf",
     seo: {
-      title: "Sign PDF online free: add your signature to a PDF",
+      title: "Sign PDF online free: add your signature in seconds",
       description: "Sign a PDF in seconds: draw your signature, type it or import a photo, then place it and add the date. Free, no account, and the document stays private.",
     },
     name: "Sign PDF",
@@ -971,7 +975,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "delete-pdf-pages",
     seo: {
-      title: "Delete PDF pages online free: remove pages from a PDF",
+      title: "Delete pages from a PDF online, free and private",
       description: "Remove blank or unwanted pages from a PDF: tick them or type ranges like 2-4, then save. Free, no sign-up, and the file stays on your device.",
     },
     name: "Delete PDF Pages",
@@ -1002,7 +1006,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "pdf-to-jpg",
     seo: {
-      title: "PDF to JPG online free: convert PDF pages to images",
+      title: "PDF to JPG online free: turn pages into images",
       description: "Convert each page of a PDF to a JPG or PNG image, at 72, 150 or 300 dpi, in one image or a zip. Free, no sign-up, and nothing is uploaded.",
     },
     name: "PDF to JPG",
@@ -1036,7 +1040,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "jpg-to-pdf",
     seo: {
-      title: "JPG to PDF online free: convert images to PDF",
+      title: "JPG to PDF online free: combine photos into one file",
       description: "Turn photos and images (JPG, PNG, WebP) into one PDF, A4 or Letter, with margins and the order you choose. Free, no sign-up, nothing uploaded.",
     },
     name: "JPG to PDF",
@@ -1132,7 +1136,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "pdf-to-text",
     seo: {
-      title: "PDF to text online free: extract text from a PDF",
+      title: "PDF to text online free: extract every word",
       description: "Get all the text out of a PDF, page by page, to copy it or save it as a .txt file. Free, no sign-up, and the PDF never leaves your device.",
     },
     name: "PDF to Text",
@@ -1258,7 +1262,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "unlock-pdf",
     seo: {
-      title: "Unlock PDF online free: remove a PDF password",
+      title: "Unlock PDF online free: remove the password",
       description: "Remove the password from a PDF you can open, and lift its print and copy limits, to get a copy that opens straight away. Free and private.",
     },
     name: "Unlock PDF",
@@ -1293,7 +1297,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "ocr-pdf",
     seo: {
-      title: "OCR PDF online free: make a scanned PDF searchable",
+      title: "OCR PDF online free: make scans searchable",
       description: "Turn a scanned PDF into a searchable one: its words become text you can find, select and copy, in French or English. Free and done on your device.",
     },
     name: "OCR PDF",
@@ -1358,7 +1362,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "word-to-pdf",
     seo: {
-      title: "Word to PDF online free: convert DOCX to PDF",
+      title: "Word to PDF online free: convert DOCX files",
       description: "Convert a Word document (.docx) to PDF with its layout, pictures and tables, and check the preview first. Free, no sign-up, and nothing is uploaded.",
     },
     name: "Word to PDF",
@@ -1390,7 +1394,7 @@ export const TOOLS: Tool[] = [
   {
     slug: "excel-to-pdf",
     seo: {
-      title: "Excel to PDF online free: convert XLSX sheets to PDF",
+      title: "Excel to PDF online free: convert XLSX spreadsheets",
       description: "Convert the sheets of an Excel file (.xlsx) into clean PDF tables, in portrait or landscape, with the header row on every page. Free and private.",
     },
     name: "Excel to PDF",
@@ -1528,6 +1532,10 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "audio-converter",
+    seo: {
+      title: "Convert audio to MP3, WAV, M4A or Ogg online, free",
+      description: "Change an audio file's format to MP3, WAV, M4A (AAC) or Ogg and make it smaller. Free, no sign-up, and your recordings are never uploaded.",
+    },
     name: "Audio Converter",
     short: "Convert audio between MP3, WAV, M4A (AAC), Ogg and others, and make it smaller.",
     category: "media",

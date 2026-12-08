@@ -7,7 +7,7 @@ test.describe("I18N French and English", () => {
   test("I18N-H1 /fr/ is in French and accessible", async ({ page }) => {
     await page.goto("/fr/");
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("L'outil qu'il faut. Sans le piège.");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("L'outil qu'il faut. Sans le piège.");
     await expect(page.getByRole("heading", { name: "Parcourir par catégorie" })).toBeVisible();
     await expect(page).toHaveTitle(/Atelino : outils PDF, image et texte gratuits/);
     await expectAccessible(page);
@@ -15,10 +15,10 @@ test.describe("I18N French and English", () => {
 
   test("I18N-H2 the switch goes to the same page in the other language and back", async ({ page }) => {
     await page.goto("/tools/merge-pdf/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Merge PDF");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Merge PDF");
     await page.getByRole("link", { name: /lire en français/ }).click();
     await expect(page).toHaveURL(/\/fr\/tools\/merge-pdf\/$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fusionner des PDF");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Fusionner des PDF");
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     // Links inside the French site stay French.
     await page.getByRole("link", { name: "Tous les outils" }).first().click();

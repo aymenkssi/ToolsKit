@@ -5,7 +5,7 @@ import { Accordion, InfoCard, SpecTable, ToolCard } from "@/components/ui/displa
 import { ToolActions } from "@/components/pages/tool-actions";
 import { ContinueIn } from "@/components/pages/continue-in";
 import { Workbench } from "@/tools";
-import { TOOLS, categoryHref, getCategory, getTool, toolHref } from "@/lib/registry";
+import { PRIVACY_FAQ, TOOLS, categoryHref, getCategory, getTool, toolHref } from "@/lib/registry";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { JsonLd, absolute, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { intlLocale, trCat, trTool } from "@/lib/i18n";
@@ -32,7 +32,16 @@ export default async function ToolPage({ params }: PageProps<"/[lang]/tools/[slu
   const locale = await getLocale();
   const found = getTool((await params).slug);
   if (!found) notFound();
-  const tool = trTool(tr, found);
+  const translated = trTool(tr, found);
+  // The privacy answer names the tool, so it reads as this page's own answer rather than the same block on every page.
+  const tool = {
+    ...translated,
+    faq: translated.faq.map((f) =>
+      f.q === tr(PRIVACY_FAQ.q)
+        ? { q: f.q, a: tr("No. The {name} tool runs inside your browser tab: the page makes no network request with your data, and you can check that yourself in your browser's developer tools.", { name: translated.name }) }
+        : f,
+    ),
+  };
   const cat = trCat(tr, getCategory(tool.category)!);
   const related = tool.related.map(getTool).filter((t) => !!t).map((t) => trTool(tr, t));
   const url = absolute(toolHref(tool.slug), locale);
@@ -67,8 +76,11 @@ export default async function ToolPage({ params }: PageProps<"/[lang]/tools/[slu
       <JsonLd data={jsonLd} />
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl break-words">{tool.name}</h1>
-          <p className="mt-2 text-secondary">{tool.short}</p>
+          <h1 className="text-2xl break-words">
+            {tool.name}
+            <span className="mt-1 block text-base font-normal text-secondary">{tr("Free online and private: your files stay on your device")}</span>
+          </h1>
+          <p className="mt-2 text-secondary">{found.seo ? tr(found.seo.description) : tool.short}</p>
         </div>
         <div className="flex items-center gap-2">
           <ToolActions slug={tool.slug} />

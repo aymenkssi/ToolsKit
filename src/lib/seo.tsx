@@ -35,6 +35,8 @@ export async function pageMeta({ title, absoluteTitle, description, path, noinde
   const locale = await getLocale();
   const tr = await getT();
   const canonical = withLocale(locale, path);
+  // A title that already names the site doesn't get " · Atelino" a second time.
+  if (title && /\bAtelino\b/.test(title)) absoluteTitle = true;
   const shareTitle = title ? (absoluteTitle ? title : `${title} · Atelino`) : "Atelino";
   const image = { url: "/og.png", width: 1200, height: 630, alt: tr("Atelino: free file tools that run on your device") };
   return {

@@ -295,7 +295,7 @@ test.describe("Image tools", () => {
 test.describe("French", () => {
   test("FR-ED the editor speaks French", async ({ page }) => {
     await page.goto("/fr/tools/edit-pdf/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Éditeur PDF");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Éditeur PDF");
     await page.getByRole("button", { name: "Essayer un exemple de 2 pages" }).click();
     await expect(page.getByRole("toolbar", { name: "Outils d'édition" })).toBeVisible();
     await expect(page.getByText("Rien d'ajouté pour l'instant.")).toBeVisible();

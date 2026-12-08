@@ -45,6 +45,7 @@ export default async function Home() {
         <div className="flex flex-col gap-6">
           <div>
             <h1 className="text-[2.5rem] leading-[1.05] font-extrabold tracking-tight sm:text-display">
+              <span className="mb-3 block text-base leading-normal font-semibold tracking-normal text-accent">{tr("Free online PDF, image and text tools")}</span>
               {tr("Do the job. Skip the catch.")}</h1>
             <p className="mt-4 max-w-xl text-lg font-normal text-secondary">
               {tr("Merge PDFs, shrink photos and tidy up JSON in your browser. No account, no trial, no limits. Your files never leave this device, so there is no server bill to pass on to you.")}</p>
