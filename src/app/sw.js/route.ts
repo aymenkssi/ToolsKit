@@ -26,7 +26,7 @@ function staticFiles(): string[] {
 }
 
 const EN_PAGES = [
-  "/", "/all-tools/", "/recent/", "/favorites/", "/settings/", "/offline/", "/about/", "/privacy/", "/terms/", "/contact/",
+  "/", "/all-tools/", "/recent/", "/favorites/", "/settings/", "/offline/", "/about/", "/privacy/", "/terms/", "/contact/", "/support/",
   ...CATEGORIES.filter((c) => TOOLS.some((t) => t.category === c.slug)).map((c) => categoryHref(c.slug)),
   ...TOOLS.map((t) => toolHref(t.slug)),
 ];

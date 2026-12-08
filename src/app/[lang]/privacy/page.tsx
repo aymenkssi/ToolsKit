@@ -12,7 +12,7 @@ export default async function PrivacyPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-4 text-secondary">
       <h1 className="text-2xl text-text">{tr("Privacy")}</h1>
-      <p className="text-sm text-muted">{tr("Last updated 7 December 2026.")}</p>
+      <p className="text-sm text-muted">{tr("Last updated 8 December 2026.")}</p>
       <h2 className="mt-2 text-lg text-text">{tr("Your files")}</h2>
       <p>{tr("Files and text you open in a tool are processed by your browser on your device. They are not uploaded, stored or logged. The site's security policy only allows network requests back to this site.")}</p>
       <h2 className="mt-2 text-lg text-text">{tr("What your browser keeps")}</h2>
@@ -27,6 +27,7 @@ export default async function PrivacyPage() {
       <ul className="list-disc pl-5">
         <li>{tr("Our hosting provider serves the site. Like every web server, it sees your IP address and the pages you ask for, and keeps short-lived logs to run and protect the service. It never receives your files.")}</li>
         <li>{tr("Brevo delivers contact form messages to us by email. It handles only what you type into that form.")}</li>
+        <li>{tr("PayPal handles donations, if you choose to make one from the Support page. The donation happens on PayPal's website, under its own privacy policy; Atelino receives no payment details.")}</li>
         <li>{tr("MongoDB stores the site's settings and the anonymous daily counts described above. It never receives your files or anything that identifies you.")}</li>
       </ul>
     </div>

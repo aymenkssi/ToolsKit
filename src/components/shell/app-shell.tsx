@@ -29,6 +29,7 @@ const FOOTER_LINKS = [
   { href: "/contact/", label: msg("Contact and tool requests") },
   { href: "/privacy/", label: msg("Privacy") },
   { href: "/settings/", label: msg("Settings") },
+  { href: "/support/", label: msg("Support Atelino") },
 ];
 
 /** The current path without its language prefix. */
@@ -108,7 +109,7 @@ function TopCrumbs() {
     const c = getCategory(parts[0]);
     const names: Record<string, string> = {
       "all-tools": msg("All tools"), recent: msg("Recent"), favorites: msg("Saved"), settings: msg("Settings"),
-      contact: msg("Contact"), about: msg("About"), privacy: msg("Privacy"), terms: msg("Terms"), design: msg("Design system"), admin: msg("Admin"),
+      contact: msg("Contact"), about: msg("About"), privacy: msg("Privacy"), terms: msg("Terms"), support: msg("Support Atelino"), design: msg("Design system"), admin: msg("Admin"),
     };
     items.push({ label: t(c?.title ?? names[parts[0]] ?? "Not found") });
   }

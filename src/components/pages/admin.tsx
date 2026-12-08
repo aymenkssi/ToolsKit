@@ -351,7 +351,7 @@ function MailSettings({ settings, onSaved }: { settings: SettingsView; onSaved: 
 
 const PAGE_NAMES: Record<string, string> = {
   "/": msg("Home"), "/all-tools/": msg("All tools"), "/recent/": msg("Recent"), "/favorites/": msg("Saved"), "/settings/": msg("Settings"),
-  "/contact/": msg("Contact"), "/about/": msg("About"), "/privacy/": msg("Privacy"), "/terms/": msg("Terms"),
+  "/contact/": msg("Contact"), "/about/": msg("About"), "/privacy/": msg("Privacy"), "/terms/": msg("Terms"), "/support/": msg("Support Atelino"),
 };
 
 function pageName(tr: T, path: string) {

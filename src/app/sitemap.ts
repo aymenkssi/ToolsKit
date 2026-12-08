@@ -7,7 +7,7 @@ import { absolute } from "@/lib/seo";
 // its twin in the other language. Personal pages (recent, saved, settings), the
 // admin, the design page and the offline page are left out and marked noindex.
 // Dates are given only where the site knows them (each tool's updatedAt).
-const PAGES = ["/", "/all-tools/", "/about/", "/contact/", "/privacy/", "/terms/"];
+const PAGES = ["/", "/all-tools/", "/about/", "/contact/", "/privacy/", "/terms/", "/support/"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries: { path: string; lastModified?: string; priority: number }[] = [
