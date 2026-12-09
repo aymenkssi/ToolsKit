@@ -29,7 +29,14 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     },
     openGraph: { siteName: "Atelino", type: "website", locale: lang === "fr" ? "fr_FR" : "en_GB", images: [{ url: "/og.png", width: 1200, height: 630, alt: t("Atelino: free file tools that run on your device") }] },
     twitter: { card: "summary_large_image", images: ["/og.png"] },
-    icons: { apple: "/icons/apple-touch-icon.png" },
+    // Listed in full: setting any icon here replaces the ones Next would add from app/icon.svg.
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "48x48" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+      ],
+      apple: "/icons/apple-touch-icon.png",
+    },
     appleWebApp: { title: "Atelino", capable: true },
   };
 }
