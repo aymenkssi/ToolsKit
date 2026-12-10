@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { LOCALES } from "@/lib/i18n";
-import { TOOLS, activeCategories, categoryHref, toolHref } from "@/lib/registry";
+import { TOOLS, categoryHref, indexedCategories, toolHref } from "@/lib/registry";
 import { absolute } from "@/lib/seo";
 
 // Every page a search engine should list, in English and French, each entry naming
@@ -12,7 +12,7 @@ const PAGES = ["/", "/all-tools/", "/about/", "/contact/", "/privacy/", "/terms/
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries: { path: string; lastModified?: string; priority: number }[] = [
     ...PAGES.map((path) => ({ path, priority: path === "/" ? 1 : path === "/all-tools/" ? 0.8 : 0.3 })),
-    ...activeCategories().map((c) => ({ path: categoryHref(c.slug), priority: 0.7 })),
+    ...indexedCategories().map((c) => ({ path: categoryHref(c.slug), priority: 0.7 })),
     ...TOOLS.map((t) => ({ path: toolHref(t.slug), lastModified: t.updatedAt, priority: 0.9 })),
   ];
   return entries.flatMap(({ path, lastModified, priority }) =>

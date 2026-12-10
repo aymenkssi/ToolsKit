@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // The web app manifest is for browsers, not a page to list in search results.
+      { source: "/manifest.webmanifest", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
     ];
   },
 };

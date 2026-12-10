@@ -94,6 +94,13 @@ test.describe("SEO", () => {
     for (const p of ["/settings/", "/recent/", "/favorites/", "/fr/settings/"]) {
       expect((await head(request, p)).robots, p).toBe("noindex, follow");
     }
+    // A hub with a single tool stays reachable but out of the index and the sitemap.
+    expect((await head(request, "/utilities/")).robots).toBe("noindex, follow");
+    expect((await head(request, "/pdf/")).robots).toBeUndefined();
+    const xml = await (await request.get("/sitemap.xml")).text();
+    expect(xml).not.toContain("/utilities/</loc>");
+    const manifest = await request.get("/manifest.webmanifest");
+    expect(manifest.headers()["x-robots-tag"]).toBe("noindex");
     const missing = await head(request, "/no-such-page/");
     expect(missing.status).toBe(404);
     expect(missing.robots).toContain("noindex");

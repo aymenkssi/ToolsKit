@@ -1587,6 +1587,15 @@ export function activeCategories() {
   return CATEGORIES.filter((c) => TOOLS.some((t) => t.category === c.slug));
 }
 
+/**
+ * A hub with one or two tools only repeats those tools' own pages, so search engines
+ * see thin content. Such hubs stay open to visitors but out of the index and sitemap.
+ */
+export const MIN_INDEXED_TOOLS = 3;
+export function indexedCategories() {
+  return activeCategories().filter((c) => toolsIn(c.slug).length >= MIN_INDEXED_TOOLS);
+}
+
 export function featuredTools() {
   return TOOLS.filter((t) => t.featured).sort(byRank);
 }

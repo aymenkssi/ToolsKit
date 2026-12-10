@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/ui/link";
 import { ToolCard } from "@/components/ui/display";
-import { activeCategories, categoryHref, getCategory, toolHref, toolsIn } from "@/lib/registry";
+import { MIN_INDEXED_TOOLS, activeCategories, categoryHref, getCategory, toolHref, toolsIn } from "@/lib/registry";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { JsonLd, absolute, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { trCat, trTool } from "@/lib/i18n";
@@ -22,6 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[category]
       ? tr(c.seo.description)
       : tr("{description} Free online tools, no sign-up, and your files never leave your device.", { description: tr(c.description) }),
     path: categoryHref(c.slug),
+    noindex: toolsIn(c.slug).length < MIN_INDEXED_TOOLS,
   });
 }
 
