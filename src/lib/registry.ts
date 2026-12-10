@@ -37,6 +37,8 @@ export interface Tool {
   faq: { q: string; a: string }[];
   /** Search-engine title and description, written around what people type; the page's own copy stays as it is. */
   seo?: { title: string; description: string };
+  /** A short written guide under the tool, for the most searched tools: what to know before using it. */
+  guide?: { title: string; sections: { heading: string; text: string }[] };
 }
 
 export const CATEGORIES: Category[] = [
@@ -73,6 +75,27 @@ export const TOOLS: Tool[] = [
       title: "Merge PDF files online free: combine PDFs into one",
       description: "Combine several PDF files into one, in the order you choose. Free, no sign-up, no file limit, no watermark, and your PDFs are never uploaded.",
     },
+    guide: {
+      title: "How to merge PDF files into one",
+      sections: [
+        {
+          heading: "Combine PDFs in the order you want",
+          text: "Add your PDF files, then move each one up or down the list until the order is right: the pages of the first file come first, then those of the second, and so on. Press Merge and download and you get a single PDF to download. It is the quickest way to send one attachment instead of five, or to gather a contract, its annexes and a signed page into one document.",
+        },
+        {
+          heading: "What is kept, and what isn't",
+          text: "Every page keeps its text, images and size, so the merged file looks exactly like the originals placed one after another. Bookmarks from the original files are not carried over yet. A password-protected PDF has to be unlocked first: Unlock PDF does that if you know the password.",
+        },
+        {
+          heading: "Private by design",
+          text: "Many online services upload your files to their servers to merge them. Here the merge happens in your browser, on your device: the PDFs are never sent anywhere, which matters for payslips, ID scans or medical letters. There is no sign-up, no watermark and no limit on the number of merges.",
+        },
+        {
+          heading: "Tips",
+          text: "To leave out some pages, merge first and then remove them with Delete PDF Pages, or use Organize PDF Pages to reorder pages one by one. If the merged file is too heavy for email, run it through Compress PDF.",
+        },
+      ],
+    },
     name: "Merge PDF",
     short: "Join several PDFs into one file, in the order you choose.",
     category: "pdf",
@@ -87,7 +110,7 @@ export const TOOLS: Tool[] = [
     featured: true,
     rank: 1,
     keywords: ["combine", "join", "append", "concatenate", "pdf"],
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-10",
     about:
       "Merge PDF puts several PDF documents together into a single file. Add the files, set their order, and download one PDF. All of the work happens in your browser.",
     steps: [
@@ -182,6 +205,27 @@ export const TOOLS: Tool[] = [
       title: "Compress PDF online free: make files smaller",
       description: "Reduce the size of a PDF to email or upload it: choose the level and see the new size. Free, no sign-up, no watermark, and nothing is uploaded.",
     },
+    guide: {
+      title: "How to reduce the size of a PDF",
+      sections: [
+        {
+          heading: "Two ways to make a PDF smaller",
+          text: "Compress PDF offers two methods. Tidy rewrites the file without the parts it doesn't need, such as unused objects and metadata, and packs the rest more tightly. It loses nothing: text stays sharp and searchable. Squeeze redraws each page as a JPEG image at 96, 120 or 150 dpi. It shrinks scanned documents and photo-heavy files the most, but the text can no longer be selected.",
+        },
+        {
+          heading: "Which one to choose",
+          text: "Start with Tidy for documents made on a computer: invoices, reports, files exported from Word. If the file came from a scanner or a phone camera, Squeeze usually saves far more. You see the new size before downloading, so you can try both and keep the smaller result that still looks good.",
+        },
+        {
+          heading: "Why some PDFs barely shrink",
+          text: "Files saved by recent apps are often compact already, and a page made only of text weighs very little. Most of a PDF's weight comes from its images; if your file has none, there is little to gain. Bookmarks, form fields and links are not kept in the compressed copy, so keep the original if you need them.",
+        },
+        {
+          heading: "Without uploading anything",
+          text: "Email services and online forms often cap attachments at a few megabytes. Compress PDF works in your browser, so you can shrink confidential documents without sending them to a server. It is free, with no sign-up and no watermark.",
+        },
+      ],
+    },
     name: "Compress PDF",
     short: "Make a PDF smaller for email or upload limits.",
     category: "pdf",
@@ -193,7 +237,7 @@ export const TOOLS: Tool[] = [
     featured: true,
     rank: 4,
     keywords: ["compress", "shrink", "reduce", "smaller", "size", "email", "pdf", "optimize"],
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-10",
     about:
       "Compress PDF has two ways to save space. Tidy rewrites the file without the parts it doesn't need and keeps text sharp. Squeeze redraws each page as an image, which shrinks scanned documents the most. You see the new size before you download.",
     steps: [
@@ -219,6 +263,27 @@ export const TOOLS: Tool[] = [
       title: "Split PDF online free: extract or separate pages",
       description: "Cut a PDF into several files or pull out the pages you need, by range or one file per page. Free, no sign-up, and the PDF never leaves your device.",
     },
+    guide: {
+      title: "How to split a PDF into several files",
+      sections: [
+        {
+          heading: "Three ways to split",
+          text: "Type page ranges such as 1-3, 5, 8- to get one file per range; a range like 8- runs to the end of the document. Cut every few pages to divide a long PDF into equal parts. Or save every page as its own file. One file downloads as a PDF; several come back together in a zip.",
+        },
+        {
+          heading: "Extract only the pages you need",
+          text: "To pull a single page or chapter out of a long report, enter just that range. Ranges may overlap, so one page can go into two files. To gather scattered pages, such as 2 and 4, into one file, split them out and put them back together with Merge PDF.",
+        },
+        {
+          heading: "Good to know",
+          text: "The original PDF is not changed: you get new files. A password-protected PDF has to be unlocked first with Unlock PDF. Files up to 200 MB work on most computers.",
+        },
+        {
+          heading: "Free and private",
+          text: "The split happens in your browser, so your document is never sent to a server. There is no sign-up, no watermark and no daily limit.",
+        },
+      ],
+    },
     name: "Split PDF",
     short: "Pull out pages or cut a PDF into several files.",
     category: "pdf",
@@ -230,7 +295,7 @@ export const TOOLS: Tool[] = [
     featured: false,
     rank: 5,
     keywords: ["split", "extract", "separate", "pages", "cut", "divide", "pdf"],
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-10",
     about:
       "Split PDF makes new PDFs from parts of one. Type the pages you want, cut every few pages, or save every page on its own. Several files come back together in one zip.",
     steps: [
@@ -831,6 +896,27 @@ export const TOOLS: Tool[] = [
       title: "Edit PDF online free: change text, add images, sign",
       description: "Edit a PDF for free: change its existing text, add text, images, highlights and your signature. No sign-up, no watermark, and the file stays on your device.",
     },
+    guide: {
+      title: "How to edit a PDF online",
+      sections: [
+        {
+          heading: "Change the text that is already there",
+          text: "Click a line of the PDF's own text and type. The editor covers the old line and writes your text in its place, with the same size, colour, bold and italic, fitted to the width the line had. The new text uses a standard font (sans serif, serif or monospace), so it can look slightly different from the original typeface. The old words are hidden, not removed: someone who copies text from the file could still find them, so don't rely on this for secrets.",
+        },
+        {
+          heading: "Add text, images and your signature",
+          text: "Type new text anywhere on a page, draw by hand, highlight lines, cover parts with white-out, draw boxes, insert a picture, today's date or your signature. Everything you add can be moved, resized and deleted, and every step can be undone with Ctrl+Z.",
+        },
+        {
+          heading: "Which characters work",
+          text: "Every letter used in French, English and other Western European languages. Emoji and other alphabets aren't in the PDF's built-in fonts yet and are written as a question mark; the editor tells you when that happens.",
+        },
+        {
+          heading: "Free, with nothing uploaded",
+          text: "Online PDF editors usually upload your document to their servers. This one works in your browser, so contracts, payslips and forms stay on your device. There is no sign-up and no watermark. A password-protected PDF has to be unlocked first.",
+        },
+      ],
+    },
     name: "PDF Editor",
     short: "Add text, drawings, highlights, images and signatures to a PDF.",
     category: "pdf",
@@ -845,9 +931,9 @@ export const TOOLS: Tool[] = [
     featured: true,
     rank: 29,
     keywords: ["edit", "editor", "write", "fill", "annotate", "text", "draw", "highlight", "white-out", "image", "signature", "pdf"],
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-10",
     about:
-      "Write on a PDF as if it were paper: type text anywhere, draw by hand, highlight lines, cover parts with white-out, add boxes, pictures, today's date or your signature. Move and resize what you add, undo any step, then download the new PDF. Nothing is uploaded.",
+      "Change the PDF's own text by clicking a line and typing, or write on it as if it were paper: type text anywhere, draw by hand, highlight lines, cover parts with white-out, add boxes, pictures, today's date or your signature. Move and resize what you add, undo any step, then download the new PDF. Nothing is uploaded.",
     steps: [
       "Open a PDF, or try the sample.",
       "Pick a tool and click on a page; drag what you add to place it.",
@@ -855,13 +941,14 @@ export const TOOLS: Tool[] = [
     ],
     specs: [
       ["Tools", "Text, freehand drawing, highlighter, white-out, box, image, signature, date"],
-      ["Text", "Three fonts, 8 to 64 pt, bold, any colour"],
+      ["The PDF's own text", "Click a line to retype it; the old line is covered, and the new one keeps its size, colour and style"],
+      ["Text", "Three fonts, 8 to 64 pt, bold, italic, any colour"],
       ["Undo", "Every step, with Ctrl+Z and Ctrl+Y"],
-      ["Not supported", "Changing the PDF's own text, and password-protected PDFs"],
+      ["Not supported", "Password-protected PDFs (remove the password first)"],
     ],
     faq: [
       PRIVACY_FAQ,
-      { q: "Can I change the text that is already in the PDF?", a: "Not directly. Cover the old words with white-out and type the new ones on top: the page will look right. White-out only hides text, so anyone who copies it from the file can still read it." },
+      { q: "Can I change the text that is already in the PDF?", a: "Yes. Click a line of text and type: the old line is covered and your text takes its place, in a standard font with the same size, colour, bold and italic. The old words are only hidden, so anyone who copies text from the file can still read them." },
       { q: "Which characters can I type?", a: "Every letter used in French, English and other Western European languages. Emoji and other alphabets aren't in the PDF's built-in fonts yet, and are written as a question mark." },
     ],
   },
@@ -870,6 +957,27 @@ export const TOOLS: Tool[] = [
     seo: {
       title: "Sign PDF online free: add your signature in seconds",
       description: "Sign a PDF in seconds: draw your signature, type it or import a photo, then place it and add the date. Free, no account, and the document stays private.",
+    },
+    guide: {
+      title: "How to sign a PDF online",
+      sections: [
+        {
+          heading: "Draw, type or import your signature",
+          text: "Open the PDF, press Signature and choose how to create it: draw it with your mouse, finger or stylus, type your name in one of three handwriting styles, or import a photo of your signature on paper. Drag it onto the page, resize it, and add today's date, your initials or a short note if the document asks for them. Then press Save and download.",
+        },
+        {
+          heading: "Is it legally valid?",
+          text: "A drawn or typed signature is a simple electronic signature. It is accepted for many everyday documents, such as quotes, delivery slips, leases or school forms. Some contracts require a certified (advanced or qualified) signature, which this tool does not create. If in doubt, ask the person who sent you the document.",
+        },
+        {
+          heading: "Your signature isn't kept",
+          text: "The signature exists only in your browser tab while you work and is gone when you close it. The PDF is never uploaded, so nobody else gets a copy of your document or of your signature. There is no account to create and no watermark.",
+        },
+        {
+          heading: "Before you send it",
+          text: "Check every page where a signature or initials are expected. To fill in other parts of a form, add text with the PDF Editor; if the signed file is too heavy to email, run it through Compress PDF.",
+        },
+      ],
     },
     name: "Sign PDF",
     short: "Draw, type or import your signature and place it on a PDF.",
@@ -882,7 +990,7 @@ export const TOOLS: Tool[] = [
     featured: true,
     rank: 30,
     keywords: ["sign", "signature", "e-sign", "esign", "initials", "contract", "fill", "date", "pdf"],
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-10",
     about:
       "Sign a contract or a form without printing it. Draw your signature with a mouse or finger, type your name in a handwritten style, or import a photo of it with the paper made see-through. Drag it into place, add the date, and download the signed PDF.",
     steps: [
@@ -1009,6 +1117,27 @@ export const TOOLS: Tool[] = [
       title: "PDF to JPG online free: turn pages into images",
       description: "Convert each page of a PDF to a JPG or PNG image, at 72, 150 or 300 dpi, in one image or a zip. Free, no sign-up, and nothing is uploaded.",
     },
+    guide: {
+      title: "How to convert a PDF to JPG images",
+      sections: [
+        {
+          heading: "One image per page",
+          text: "PDF to JPG turns each page of a PDF into a picture you can post, insert into a slide or send in a chat app that doesn't open PDFs. Choose the pages you want, the format and the resolution, then press Convert. A single page comes back as one image; several pages come back together in a zip file, one image per page.",
+        },
+        {
+          heading: "JPG or PNG?",
+          text: "JPG makes smaller files and suits pages with photos; you can adjust its quality. PNG keeps sharp edges without any blur, which is better for text, diagrams and screenshots, at the cost of larger files.",
+        },
+        {
+          heading: "Which resolution to pick",
+          text: "72 dpi is enough for a thumbnail. 150 dpi suits screens, email and social media. Choose 300 dpi to print the image or zoom into small text: files are then about four times larger than at 150 dpi.",
+        },
+        {
+          heading: "Your PDF stays with you",
+          text: "The pages are drawn by your browser on your device, so the PDF is never uploaded. It is free, with no sign-up and no watermark on the images. To go the other way, JPG to PDF turns photos back into a single PDF.",
+        },
+      ],
+    },
     name: "PDF to JPG",
     short: "Turn PDF pages into JPG or PNG images, one picture per page.",
     category: "pdf",
@@ -1023,7 +1152,7 @@ export const TOOLS: Tool[] = [
     featured: false,
     rank: 34,
     keywords: ["pdf to jpg", "pdf to png", "pdf to image", "convert", "export", "pages", "picture", "jpeg"],
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-10",
     about:
       "Save each page of a PDF as a picture, to post it, put it in a slide or send it where PDFs aren't accepted. Choose JPG or PNG and the sharpness, convert every page or only some, and get one image or a zip of them.",
     steps: ["Open the PDF.", "Choose the format, the resolution and the pages.", "Press Convert and download."],

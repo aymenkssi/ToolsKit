@@ -18,7 +18,8 @@ describe("French dictionary", () => {
     const keys = new Set<string>();
     for (const c of CATEGORIES) [c.name, c.title, c.description, c.seo?.title, c.seo?.description].forEach((s) => s && keys.add(s));
     for (const t of TOOLS) {
-      [t.name, t.short, t.about, ...t.steps, t.seo?.title, t.seo?.description].forEach((s) => s && keys.add(s));
+      [t.name, t.short, t.about, ...t.steps, t.seo?.title, t.seo?.description, t.guide?.title].forEach((s) => s && keys.add(s));
+      t.guide?.sections.forEach((g) => { keys.add(g.heading); keys.add(g.text); });
       t.specs.forEach(([k, v]) => { keys.add(k); keys.add(v); });
       t.faq.forEach((f) => { keys.add(f.q); keys.add(f.a); });
       t.continueIn.forEach((c) => keys.add(c.label));

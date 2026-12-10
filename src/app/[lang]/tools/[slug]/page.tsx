@@ -114,6 +114,18 @@ export default async function ToolPage({ params }: PageProps<"/[lang]/tools/[slu
         </div>
       </section>
 
+      {found.guide && (
+        <section aria-labelledby="guide" className="flex max-w-3xl flex-col gap-5">
+          <h2 id="guide" className="text-xl">{tr(found.guide.title)}</h2>
+          {found.guide.sections.map((s) => (
+            <div key={s.heading}>
+              <h3 className="text-lg font-semibold">{tr(s.heading)}</h3>
+              <p className="mt-1 text-secondary">{tr(s.text)}</p>
+            </div>
+          ))}
+        </section>
+      )}
+
       <section aria-labelledby="faq">
         <h2 id="faq" className="mb-3 text-xl">{tr("Questions")}</h2>
         <Accordion items={tool.faq} />
