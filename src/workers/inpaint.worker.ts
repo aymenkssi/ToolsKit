@@ -1,18 +1,36 @@
 /// <reference lib="webworker" />
-// Fills marked areas of a picture away from the page, so a big fill never freezes the tab.
+// Picture work that can take a moment, away from the page: filling marked areas, finding marks,
+// and selecting a mark by its colour.
 
-import { fillMarked } from "../lib/inpaint";
+import { dilate, fillMarked } from "../lib/inpaint";
+import { detectMarks, similarRegion, strokeMask } from "../lib/watermark-detect";
 
-type In = { data: Uint8ClampedArray; width: number; height: number; mask: Uint8Array; method?: "patch" | "smooth" };
+type Pixels = { data: Uint8ClampedArray; width: number; height: number };
+type FillIn = Pixels & { mask: Uint8Array; method?: "patch" | "smooth" };
+type RefineIn = Pixels & { polarity: "light" | "dark"; radius: number; grow: number };
+type WandIn = Pixels & { x: number; y: number; tolerance: number; grow: number };
 
 const post = (m: unknown, transfer: Transferable[] = []) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m, transfer);
 
-self.onmessage = (e: MessageEvent<{ id: number; type: string; payload: In }>) => {
-  const { id, payload } = e.data;
+self.onmessage = (e: MessageEvent<{ id: number; type: string; payload: unknown }>) => {
+  const { id, type, payload } = e.data;
   try {
-    const img = { data: payload.data, width: payload.width, height: payload.height };
-    fillMarked(img, payload.mask, { method: payload.method, onProgress: (p) => post({ id, progress: p }) });
-    post({ id, result: { data: img.data } }, [img.data.buffer]);
+    if (type === "fill") {
+      const p = payload as FillIn;
+      const img = { data: p.data, width: p.width, height: p.height };
+      fillMarked(img, p.mask, { method: p.method, onProgress: (v) => post({ id, progress: v }) });
+      post({ id, result: { data: img.data } }, [img.data.buffer]);
+    } else if (type === "detect") {
+      post({ id, result: detectMarks(payload as Pixels) });
+    } else if (type === "refine") {
+      const p = payload as RefineIn;
+      const mask = strokeMask(p, p.polarity, p.radius, p.grow);
+      post({ id, result: mask }, [mask.buffer]);
+    } else if (type === "wand") {
+      const p = payload as WandIn;
+      const mask = dilate(similarRegion(p, p.x, p.y, p.tolerance), p.width, p.height, p.grow);
+      post({ id, result: mask }, [mask.buffer]);
+    }
   } catch (err) {
     post({ id, error: { code: "unknown", message: (err as Error).message } });
   }

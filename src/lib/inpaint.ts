@@ -194,19 +194,19 @@ export function planTelea(mask: Uint8Array, w: number, h: number, radius = 5): T
 }
 
 /** Replays a plan on pixels with `stride` values per pixel, filling the first `channels` of each. */
-export function applyTelea(plan: TeleaPlan, data: { [i: number]: number }, stride = 4, channels = 3) {
+export function applyTelea(plan: TeleaPlan, data: { [i: number]: number }, stride = 4, channels = 3, offset = 0) {
   const { order, start, nb, wt } = plan;
   const acc = new Float64Array(channels);
   for (let o = 0; o < order.length; o++) {
     acc.fill(0);
     let sum = 0;
     for (let j = start[o]; j < start[o + 1]; j++) {
-      const k = nb[j] * stride, a = wt[j];
+      const k = nb[j] * stride + offset, a = wt[j];
       sum += a;
       for (let c = 0; c < channels; c++) acc[c] += a * data[k + c];
     }
     if (sum <= 0) continue;
-    const p = order[o] * stride;
+    const p = order[o] * stride + offset;
     for (let c = 0; c < channels; c++) data[p + c] = acc[c] / sum;
   }
 }
@@ -370,7 +370,7 @@ export function patchFill(img: Rgba, mask: Uint8Array, opts: FillOptions = {}) {
       dist[p] = distance(p, q, Infinity);
     }
 
-    const em = li === levels.length - 1 ? 6 : li === 0 ? 2 : 4;
+    const em = li === levels.length - 1 ? 6 : li === 0 ? 3 : 4;
     for (let it = 0; it < em; it++) {
       // Refresh distances against the current estimate.
       for (const p of targets) dist[p] = distance(p, nnf[p], Infinity);
@@ -519,13 +519,17 @@ export function fillMarked(img: Rgba, mask: Uint8Array, opts: FillOptions & { me
       }
     }
   }
+  // Transparency, where the picture has some, is filled smoothly from around the mark too.
+  let seeThrough = false;
+  for (let i = 3; i < part.data.length; i += 4) if (part.data[i] < 255) { seeThrough = true; break; }
+  if (seeThrough) applyTelea(planTelea(pm, part.width, part.height, 3), part.data, 4, 1, 3);
   for (let y = 0; y < part.height; y++) {
     for (let x = 0; x < part.width; x++) {
       const i = y * part.width + x;
       if (!pm[i]) continue;
       const o = ((area.y0 + y) * img.width + area.x0 + x) * 4;
       img.data[o] = part.data[i * 4]; img.data[o + 1] = part.data[i * 4 + 1]; img.data[o + 2] = part.data[i * 4 + 2];
-      img.data[o + 3] = 255;
+      img.data[o + 3] = part.data[i * 4 + 3];
     }
   }
   return b;
