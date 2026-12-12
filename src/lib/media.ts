@@ -9,6 +9,7 @@ import {
 } from "mediabunny";
 import { registerMp3Encoder } from "@mediabunny/mp3-encoder";
 import { msg } from "@/lib/i18n";
+import { makeCleaner, type Area, type CleanMode } from "@/lib/areas";
 
 export type MediaInfo = { duration: number; width: number; height: number; hasVideo: boolean; hasAudio: boolean };
 export type MediaError = { code: "unsupported" | "corrupt" | "cancelled" | "unknown"; message: string };
@@ -115,6 +116,35 @@ export async function convertVideo(job: Job & { maxSide?: number; quality?: Qual
   return run(job, output, {
     video: { width: scale < 1 ? width : undefined, height: scale < 1 ? height : undefined, codec: codecs.video ?? undefined, bitrate: job.quality, forceTranscode: !job.copyIfPossible },
     audio: job.keepAudio === false || !codecs.audio ? { discard: true } : { codec: codecs.audio, bitrate: job.quality ? QUALITY_MEDIUM : undefined },
+  });
+}
+
+/** Hides marked areas on every frame of a video (a logo, a date, a caption) and saves it as MP4, sound unchanged. */
+export async function cleanVideo(job: Job & { areas: Area[]; mode: CleanMode }) {
+  const info = await probe(job.file);
+  if (!info.hasVideo) throw fail("corrupt", msg("No picture was found in this file."));
+  const width = Math.max(2, Math.floor(info.width / 2) * 2);
+  const height = Math.max(2, Math.floor(info.height / 2) * 2);
+  const codecs = await mp4Codecs(width, height);
+  if (!codecs.video) throw fail("unsupported", msg("Your browser can't encode video. Try a recent Chrome, Edge, Safari or Firefox."));
+  const canvas = new OffscreenCanvas(width, height);
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
+  const clean = makeCleaner(width, height, job.areas, job.mode);
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
+  return run(job, output, {
+    video: {
+      codec: codecs.video,
+      bitrate: QUALITY_HIGH,
+      forceTranscode: true,
+      processedWidth: width,
+      processedHeight: height,
+      process: (sample) => {
+        sample.draw(g, 0, 0, width, height);
+        clean(g);
+        return canvas;
+      },
+    },
+    audio: codecs.audio ? { codec: codecs.audio } : { discard: true },
   });
 }
 

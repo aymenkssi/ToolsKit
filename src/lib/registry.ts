@@ -1729,6 +1729,82 @@ export const TOOLS: Tool[] = [
       { q: "Which browsers can export?", a: "Recent Chrome, Edge and Safari, and Firefox from version 130, which can encode video themselves. A computer exports faster than a phone, and a long 1080p video can take a few minutes." },
     ],
   },
+  {
+    slug: "remove-watermark",
+    seo: {
+      title: "Remove a watermark, logo or date from a photo, free",
+      description: "Paint over a watermark, a date stamp, a logo or text on your photo and it is filled in from what surrounds it. Free, no sign-up, nothing uploaded.",
+    },
+    name: "Remove Watermark",
+    short: "Erase a watermark, a date stamp, a logo or text from a photo, filled in from what surrounds it.",
+    category: "images",
+    input: "file",
+    accepts: IMAGE_TYPES,
+    outputs: ["image/jpeg", "image/png", "image/webp"],
+    continueIn: [
+      { slug: "image-compressor", label: "Compress it" },
+      { slug: "crop-image", label: "Crop it" },
+    ],
+    related: ["crop-image", "remove-metadata", "remove-video-watermark"],
+    featured: false,
+    rank: 53,
+    keywords: ["remove watermark", "watermark remover", "erase", "remove logo", "remove text", "remove date", "date stamp", "object remover", "inpaint", "clean photo", "retouch"],
+    updatedAt: "2026-12-12",
+    about:
+      "Remove Watermark erases what you mark on a photo: a watermark, the date a camera printed in the corner, a logo, a line of text, or a small object. Paint over it or draw a box, press Remove, and the area is rebuilt by copying texture from around it. You can repeat it as often as you like and undo any step. It all happens in your browser.",
+    steps: [
+      "Open the photo.",
+      "Paint over the mark with the brush, or draw a box around it. Leave a small margin.",
+      "Press Remove the marked area, check the result, then download the photo.",
+    ],
+    specs: [
+      ["Opens", "JPEG, PNG, WebP, GIF, AVIF, BMP, up to 40 megapixels"],
+      ["Saves", "The same format (JPEG, PNG or WebP), otherwise PNG"],
+      ["Works best on", "Small marks over sky, grass, walls and other even areas"],
+    ],
+    faq: [
+      PRIVACY_FAQ,
+      { q: "Can I remove the watermark from any photo?", a: "Only from photos you own or have permission to edit. A watermark usually shows who holds the rights to a picture, and removing it to use their work can break copyright law." },
+      { q: "Why is the result blurry or wrong in places?", a: "The tool invents what was under the mark from what is around it. It works very well on even areas, less well over faces, detailed objects or a mark that covers most of the picture. Undo, mark a smaller area, and remove it in a few steps." },
+    ],
+  },
+  {
+    slug: "remove-video-watermark",
+    seo: {
+      title: "Remove a logo or watermark from a video online, free",
+      description: "Draw a box over a logo, a watermark or a date on your video, fill it from around it or blur it, and save an MP4. Free, nothing uploaded.",
+    },
+    name: "Remove Video Watermark",
+    short: "Hide a logo, a watermark or a date that stays in one place on a video, and save it as an MP4.",
+    category: "media",
+    input: "file",
+    accepts: ["video/mp4", "video/quicktime", "video/webm", "video/x-matroska", ".mp4", ".mov", ".webm", ".mkv", ".m4v"],
+    outputs: ["video/mp4"],
+    continueIn: [{ slug: "compress-video", label: "Compress it" }],
+    related: ["video-editor", "trim-video", "remove-watermark"],
+    featured: false,
+    rank: 54,
+    keywords: ["remove watermark from video", "video watermark remover", "remove logo", "delogo", "blur logo", "hide text", "remove date", "video", "mp4"],
+    updatedAt: "2026-12-12",
+    about:
+      "Remove Video Watermark hides a mark that stays in the same place for the whole video, such as a channel logo, a date or a line of text. Draw a box over it, choose to fill it from around it or to blur it, check the preview at different moments, and save an MP4 with the sound unchanged. The video is processed in your browser and never uploaded.",
+    steps: [
+      "Open the video.",
+      "Draw a box over the watermark, and check a few moments to see that it stays inside.",
+      "Choose Fill from around it or Blur, then press Remove and download the MP4.",
+    ],
+    specs: [
+      ["Opens", "MP4, MOV, WebM, MKV"],
+      ["Saves", "MP4, same size and frame rate, sound unchanged"],
+      ["Marks", "As many boxes as you need, for marks that don't move"],
+    ],
+    faq: [
+      PRIVACY_FAQ,
+      { q: "Can it follow a watermark that moves?", a: "No. It hides what is inside the boxes on every frame, so it suits logos and dates that stay in one place. For a mark that moves, use Blur with a box that covers its whole path." },
+      { q: "Can I remove the watermark from any video?", a: "Only from videos you own or have permission to edit. A watermark usually shows who holds the rights, and removing it to reuse their work can break copyright law." },
+      { q: "How long does it take?", a: "Every frame is redrawn and encoded again in your browser, so expect roughly the length of the video on a recent computer, longer on a phone." },
+    ],
+  },
 ];
 // ---------- lookups ----------
 
