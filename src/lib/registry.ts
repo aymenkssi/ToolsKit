@@ -58,7 +58,7 @@ export const CATEGORIES: Category[] = [
   { slug: "files", name: "Files", title: "File tools", description: "Inspect and package files locally." },
   { slug: "business", name: "Business", title: "Business tools", description: "Documents and numbers for running a business." },
   { slug: "social", name: "Social", title: "Social tools", description: "Images and text sized for social posts." },
-  { slug: "media", name: "Media", title: "Audio and video tools", description: "Trim and convert audio and video files." },
+  { slug: "media", name: "Media", title: "Audio and video tools", description: "Edit, trim and convert audio and video files." },
 ];
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/bmp"];
@@ -1688,6 +1688,45 @@ export const TOOLS: Tool[] = [
     faq: [
       PRIVACY_FAQ,
       { q: "Does converting improve the sound?", a: "No. Converting can keep the sound as it is or make the file smaller, but it can't bring back detail an earlier compression removed." },
+    ],
+  },
+  {
+    slug: "video-editor",
+    seo: {
+      title: "Free online video editor: cut, add text and music",
+      description: "Put clips and photos together, cut them, add titles and music, and export an MP4 for TikTok, Reels or YouTube. Free, no watermark, nothing uploaded.",
+    },
+    name: "Video Editor",
+    short: "Put clips and photos together, cut them, add text and music, and export an MP4.",
+    category: "media",
+    input: "files",
+    accepts: ["video/mp4", "video/quicktime", "video/webm", "video/x-matroska", "image/jpeg", "image/png", "image/webp", ".mp4", ".mov", ".webm", ".mkv", ".m4v", ".jpg", ".jpeg", ".png", ".webp"],
+    outputs: ["video/mp4"],
+    continueIn: [{ slug: "compress-video", label: "Compress it" }],
+    related: ["trim-video", "compress-video", "video-to-gif"],
+    featured: false,
+    rank: 52,
+    keywords: ["video editor", "edit video", "montage", "cut", "split", "merge videos", "join clips", "add text", "subtitles", "music", "slideshow", "tiktok", "reels", "shorts", "vertical video", "no watermark"],
+    updatedAt: "2026-12-12",
+    about:
+      "Video Editor lays your clips and photos on a timeline so you can make one video out of them. Cut a clip in two, shorten it, change the order, fade in and out, write titles over the picture and add a song underneath. Pick a vertical, square or wide frame, then export an MP4 with no watermark. Your files stay in your browser the whole time.",
+    steps: [
+      "Drop your videos and photos. They line up on the timeline in the order you added them.",
+      "Click a clip to shorten it, cut it at the playhead, move it or fade it. Add text and music from the toolbar.",
+      "Choose the frame shape and the quality, then press Export as MP4.",
+    ],
+    specs: [
+      ["Opens", "MP4, MOV, WebM, MKV, JPG, PNG, WebP, and MP3, M4A, WAV for music"],
+      ["Saves", "MP4 (H.264 or the best your browser has, AAC sound)"],
+      ["Frames", "16:9, 9:16, 1:1, 4:5 in 720p or 1080p, 30 frames a second"],
+      ["Length", "Up to 15 minutes"],
+    ],
+    faq: [
+      PRIVACY_FAQ,
+      { q: "Is there a watermark?", a: "No. The video you export is yours, with nothing added." },
+      { q: "Can I make a vertical video for TikTok, Reels or Shorts?", a: "Yes. Choose Vertical 9:16 as the frame shape. A wide clip then shows whole with bands above and below, or fills the frame if you choose Fill the frame in the clip settings." },
+      { q: "Is my project saved?", a: "Not yet. The editor keeps your work while the tab is open, so export before you close it." },
+      { q: "Which browsers can export?", a: "Recent Chrome, Edge and Safari, and Firefox from version 130, which can encode video themselves. A computer exports faster than a phone, and a long 1080p video can take a few minutes." },
     ],
   },
 ];

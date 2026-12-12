@@ -145,6 +145,41 @@ test.describe("Audio and video", () => {
   });
 });
 
+test.describe("Video editor", () => {
+  test("VE-H1 sample clips, add text, cut, undo and export an MP4", async ({ page }) => {
+    await page.goto("/tools/video-editor/");
+    await page.getByRole("button", { name: "Try with two sample clips" }).click();
+    await expect(page.getByRole("button", { name: /^Clip 2:/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("0:00.0 / 0:07.0")).toBeVisible();
+
+    await page.getByRole("button", { name: "Add text" }).click();
+    await page.getByLabel("Text to show").fill("Hello");
+    await expect(page.getByRole("button", { name: "Text: Hello" })).toBeVisible();
+
+    await page.getByLabel("Playhead").fill("2");
+    await page.getByRole("toolbar").getByRole("button", { name: "Cut at playhead" }).click();
+    await expect(page.getByRole("button", { name: /^Clip 3:/ })).toBeVisible();
+    await page.keyboard.press("Control+z");
+    await expect(page.getByRole("button", { name: /^Clip 3:/ })).toHaveCount(0);
+    await page.keyboard.press("Control+y");
+    await expect(page.getByRole("button", { name: /^Clip 3:/ })).toBeVisible();
+
+    await page.getByRole("button", { name: /^Clip 1:/ }).click();
+    await expect(page.getByRole("heading", { name: "Clip 1 of 3" })).toBeVisible();
+    await page.getByRole("button", { name: "Back to the video settings" }).click();
+    await page.getByLabel("Frame shape").selectOption("9:16");
+    await expect(page.getByText(/720 × 1280, 0:07\.0/)).toBeVisible();
+    await expectAccessible(page);
+
+    const dl = page.waitForEvent("download", { timeout: 90_000 });
+    await page.getByRole("button", { name: "Export as MP4" }).click();
+    const d = await dl;
+    expect(d.suggestedFilename()).toMatch(/^atelino-video-.*\.mp4$/);
+    expect((await bytesOf(d)).subarray(4, 8).toString("latin1")).toBe("ftyp");
+    await expect(page.getByText(/^Done: /)).toBeVisible();
+  });
+});
+
 test.describe("Office files", () => {
   // The preview frame runs no scripts by design; the accessibility checker tries to, and is refused.
   test.beforeEach(({ guard }) => guard.allowConsole(/Blocked script execution in 'about:blank'/));

@@ -67,6 +67,7 @@ const WORKBENCHES: Record<string, ComponentType> = {
   "excel-to-pdf": dynamic(() => import("./excel-to-pdf"), { ssr: false, loading: Loading }),
   "compress-video": dynamic(() => import("./compress-video"), { ssr: false, loading: Loading }),
   "trim-video": dynamic(() => import("./trim-video"), { ssr: false, loading: Loading }),
+  "video-editor": dynamic(() => import("./video-editor"), { ssr: false, loading: Loading }),
   "video-to-gif": dynamic(() => import("./video-to-gif"), { ssr: false, loading: Loading }),
   "video-to-mp3": dynamic(() => import("./video-to-mp3"), { ssr: false, loading: Loading }),
   "audio-converter": dynamic(() => import("./audio-converter"), { ssr: false, loading: Loading }),
