@@ -7,7 +7,14 @@
 
 import { dilate, type Bounds, type Rgba } from "./inpaint";
 
-export type Found = { box: Bounds; score: number; polarity: "light" | "dark" };
+export type Found = {
+  box: Bounds;
+  score: number;
+  polarity: "light" | "dark";
+  /** Letters read in the strokes, once checked: higher when the polarity is the right one. */
+  read?: number;
+  terms?: Record<string, number>;
+};
 
 function luminance(img: Rgba) {
   const n = img.width * img.height, L = new Float32Array(n), d = img.data;
@@ -15,25 +22,25 @@ function luminance(img: Rgba) {
   return L;
 }
 
+/** Running minimum or maximum over a line of `n` values, window 2r+1 (van Herk / Gil-Werman: O(1) per value). */
+function rank1d(src: Float32Array, dst: Float32Array, off: number, step: number, n: number, r: number, max: boolean, f: Float32Array, b: Float32Array) {
+  const k = 2 * r + 1;
+  const pick = max ? (a: number, c: number) => (a > c ? a : c) : (a: number, c: number) => (a < c ? a : c);
+  const fill = max ? -Infinity : Infinity;
+  // Padded line: r blanks on each side, so windows at the ends only see real values.
+  const len = n + 2 * r;
+  const at = (i: number) => (i < r || i >= n + r ? fill : src[off + (i - r) * step]);
+  for (let i = 0; i < len; i++) f[i] = i % k === 0 ? at(i) : pick(f[i - 1], at(i));
+  for (let i = len - 1; i >= 0; i--) b[i] = i === len - 1 || (i + 1) % k === 0 ? at(i) : pick(b[i + 1], at(i));
+  for (let x = 0; x < n; x++) dst[off + x * step] = pick(b[x], f[x + 2 * r]);
+}
+
 /** Running minimum or maximum over a (2r+1)-wide square, in two passes. */
 function rank(src: Float32Array, w: number, h: number, r: number, max: boolean) {
   const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
-  const pick = max ? Math.max : Math.min;
-  for (let y = 0; y < h; y++) {
-    const row = y * w;
-    for (let x = 0; x < w; x++) {
-      let v = src[row + x];
-      for (let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) v = pick(v, src[row + k]);
-      tmp[row + x] = v;
-    }
-  }
-  for (let x = 0; x < w; x++) {
-    for (let y = 0; y < h; y++) {
-      let v = tmp[y * w + x];
-      for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) v = pick(v, tmp[k * w + x]);
-      out[y * w + x] = v;
-    }
-  }
+  const f = new Float32Array(Math.max(w, h) + 2 * r), b = new Float32Array(Math.max(w, h) + 2 * r);
+  for (let y = 0; y < h; y++) rank1d(src, tmp, y * w, 1, w, r, max, f, b);
+  for (let x = 0; x < w; x++) rank1d(tmp, out, x, w, h, r, max, f, b);
   return out;
 }
 
@@ -50,16 +57,17 @@ export function topHat(L: Float32Array, w: number, h: number, r: number, light: 
   return out;
 }
 
-type Comp = { x0: number; y0: number; x1: number; y1: number; n: number; edge: number; r: number; g: number; b: number; rr: number; gg: number; bb: number; t: number };
+type Comp = { x0: number; y0: number; x1: number; y1: number; n: number; edge: number; r: number; g: number; b: number; rr: number; gg: number; bb: number; t: number; k: number };
 
-function components(bin: Uint8Array, img: Rgba, th: Float32Array): Comp[] {
+/** Connected shapes of `bin`. Colour is summed over the core of the strokes only (top-hat above `core`): their soft edges are half background. */
+function components(bin: Uint8Array, img: Rgba, th: Float32Array, core: number): Comp[] {
   const { width: w, height: h, data: d } = img;
   const seen = new Uint8Array(w * h);
   const stack = new Int32Array(w * h);
   const out: Comp[] = [];
   for (let s = 0; s < w * h; s++) {
     if (!bin[s] || seen[s]) continue;
-    const c: Comp = { x0: w, y0: h, x1: 0, y1: 0, n: 0, edge: 0, r: 0, g: 0, b: 0, rr: 0, gg: 0, bb: 0, t: 0 };
+    const c: Comp = { x0: w, y0: h, x1: 0, y1: 0, n: 0, edge: 0, r: 0, g: 0, b: 0, rr: 0, gg: 0, bb: 0, t: 0, k: 0 };
     let top = 0;
     stack[top++] = s;
     seen[s] = 1;
@@ -72,7 +80,8 @@ function components(bin: Uint8Array, img: Rgba, th: Float32Array): Comp[] {
       if (y < c.y0) c.y0 = y;
       if (y > c.y1) c.y1 = y;
       const R = d[p * 4], G = d[p * 4 + 1], B = d[p * 4 + 2];
-      c.r += R; c.g += G; c.b += B; c.rr += R * R; c.gg += G * G; c.bb += B * B; c.t += th[p];
+      c.t += th[p];
+      if (th[p] >= core) { c.k++; c.r += R; c.g += G; c.b += B; c.rr += R * R; c.gg += G * G; c.bb += B * B; }
       if (x === 0 || y === 0 || x === w - 1 || y === h - 1 || !bin[p - 1] || !bin[p + 1] || !bin[p - w] || !bin[p + w]) c.edge++;
       for (let dy = -1; dy <= 1; dy++) {
         const yy = y + dy;
@@ -92,20 +101,34 @@ function components(bin: Uint8Array, img: Rgba, th: Float32Array): Comp[] {
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-/** Strokes of one polarity, grouped and scored. */
+const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s[s.length >> 1]; };
+const mad = (v: number[]) => { const m = median(v); return median(v.map((x) => Math.abs(x - m))); };
+const cv = (v: number[]) => {
+  const m = v.reduce((a, b) => a + b, 0) / v.length;
+  return m ? Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) / m : 1;
+};
+
+/**
+ * Strokes of one polarity and one thickness, grouped into lines and scored on how much they look like
+ * added text: letters of one pen width, on one line, standing out from what is around them.
+ */
 function findPolarity(img: Rgba, L: Float32Array, r: number, light: boolean): Found[] {
   const { width: W, height: H } = img;
   const th = topHat(L, W, H, r, light);
-  let sum = 0, sq = 0;
-  for (let i = 0; i < th.length; i++) { sum += th[i]; sq += th[i] * th[i]; }
-  const mean = sum / th.length, std = Math.sqrt(Math.max(0, sq / th.length - mean * mean));
-  const t = Math.max(24, Math.min(40, mean + 3 * std));
+  // Faint marks only show at a low cut, and marks over busy ground only at a high one: try several.
+  return [14, 22, 34, 50].flatMap((t) => groupsAt(img, th, r, light, t));
+}
+
+function groupsAt(img: Rgba, th: Float32Array, r: number, light: boolean, t: number): Found[] {
+  const { width: W, height: H } = img;
   const bin = new Uint8Array(th.length);
   for (let i = 0; i < th.length; i++) bin[i] = th[i] > t ? 1 : 0;
 
-  const comps = components(bin, img, th).filter((c) => {
+  // Letters smaller than this are not readable, so not worth a mark; most tiny finds are texture.
+  const minLetter = Math.max(5, Math.round(Math.max(W, H) / 220), r);
+  const comps = components(bin, img, th, t * 1.6).filter((c) => {
     const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
-    return c.n >= 4 && cw < W * 0.3 && ch < H * 0.3 && ch >= 3;
+    return c.n >= 6 && cw < W * 0.3 && ch < H * 0.3 && (ch >= minLetter || cw >= minLetter * 1.5) && ch >= 3;
   });
   if (!comps.length) return [];
 
@@ -138,39 +161,45 @@ function findPolarity(img: Rgba, L: Float32Array, r: number, light: boolean): Fo
   const found: Found[] = [];
   for (const g of groups.values()) {
     const box = { x0: W, y0: H, x1: 0, y1: 0 };
-    let n = 0, R = 0, G = 0, B = 0, RR = 0, GG = 0, BB = 0, T = 0;
+    let n = 0, k = 0, R = 0, G = 0, B = 0, RR = 0, GG = 0, BB = 0, T = 0;
     for (const c of g) {
       box.x0 = Math.min(box.x0, c.x0); box.y0 = Math.min(box.y0, c.y0);
       box.x1 = Math.max(box.x1, c.x1 + 1); box.y1 = Math.max(box.y1, c.y1 + 1);
-      n += c.n; R += c.r; G += c.g; B += c.b; RR += c.rr; GG += c.gg; BB += c.bb; T += c.t;
+      n += c.n; k += c.k; R += c.r; G += c.g; B += c.b; RR += c.rr; GG += c.gg; BB += c.bb; T += c.t;
     }
     const bw = box.x1 - box.x0, bh = box.y1 - box.y0;
     const area = bw * bh;
-    if (area > W * H * 0.2 || bw < 6) continue;
-    const variance = (RR / n - (R / n) ** 2 + GG / n - (G / n) ** 2 + BB / n - (B / n) ** 2) / 3;
-    const colourStd = Math.sqrt(Math.max(0, variance));
-    const density = n / area;
+    if (area > W * H * 0.2 || bw < 3 * minLetter || bh < minLetter * 1.6) continue;
     const letters = g.length;
-    const textLike = letters >= 3 ? 1 : letters === 2 ? 0.6 : 0.35;
-    const uniform = clamp01(1 - (colourStd - 10) / 40);
-    const contrast = clamp01((T / n - 12) / 40);
+    // The middle of the strokes is all one colour for an added mark (even a see-through one, over a
+    // calm background); photo detail that happens to look thin changes colour along the way.
+    const colourStd = k >= 4 ? Math.sqrt(Math.max(0, (RR / k - (R / k) ** 2 + GG / k - (G / k) ** 2 + BB / k - (B / k) ** 2) / 3)) : 40;
+    const density = n / area;
+    // Real marks are words: a name, a site, a date. Two or three shapes in a row happen by chance.
+    const textLike = letters >= 7 ? 1 : letters >= 5 ? 0.85 : letters === 4 ? 0.6 : letters === 3 ? 0.4 : letters === 2 ? 0.2 : 0.1;
+    // (A see-through mark takes on some of the colour behind it, so this only weighs a little.)
+    const uniform = clamp01(1.25 - colourStd / 80);
+    const contrast = clamp01((T / n - 10) / 30);
     const cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2;
     const edge = 1 - Math.min(cx, W - cx, cy, H - cy) / (Math.min(W, H) / 2);
-    const place = 0.45 + 0.55 * clamp01(edge);
-    const shape = bw / bh >= 1.6 ? 1 : 0.7;
-    const fill = density < 0.05 || density > 0.75 ? 0.5 : 1;
+    const centred = Math.abs(cx - W / 2) < W * 0.08 ? 0.85 : 0; // centred marks are common too
+    const place = 0.5 + 0.5 * Math.max(clamp01(edge), centred);
+    const shape = bw / bh >= 2 ? 1 : bw / bh >= 1.2 ? 0.8 : 0.6;
+    const fill = density < 0.06 || density > 0.7 ? 0.5 : 1;
     // A big crowd of shapes is a texture (leaves, grass, gravel), not a mark.
-    const crowd = letters > 60 ? 0.2 : 1;
-    // Letters share a top or a bottom line; random shapes don't.
-    let align = 0.7;
+    const crowd = letters > 40 ? 0.3 : 1;
+    // Letters share a bottom line (and mostly a top line); random shapes don't.
+    let align = 0.6;
     if (letters >= 3) {
-      const mad = (v: number[]) => {
-        const s = [...v].sort((a, b) => a - b), m = s[s.length >> 1];
-        const dev = s.map((x) => Math.abs(x - m)).sort((a, b) => a - b);
-        return dev[dev.length >> 1];
-      };
       const spread = Math.min(mad(g.map((c) => c.y1)), mad(g.map((c) => c.y0))) / bh;
-      align = clamp01(1.3 - spread * 4);
+      align = clamp01(1.25 - spread * 5);
+    }
+    // Letters are drawn with one pen: their strokes all have about the same width, and similar height.
+    let steady = 0.7;
+    if (letters >= 3) {
+      const widths = g.map((c) => (2 * c.n) / Math.max(1, c.edge));
+      const heights = g.map((c) => c.y1 - c.y0 + 1);
+      steady = clamp01(1.3 - cv(widths) * 2.2) * clamp01(1.25 - cv(heights) * 0.8);
     }
     // An added mark stands out from what is right around it; texture is the same all over.
     const pad = Math.max(4, Math.round(bh));
@@ -185,24 +214,16 @@ function findPolarity(img: Rgba, L: Float32Array, r: number, light: boolean): Fo
     }
     const ringDensity = ring ? ringOn / ring : 0;
     const dominance = ringOn ? clamp01((T / n - ringT / ringOn) / 25) : 1;
-    const isolated = ringDensity < 0.01 ? 1 : clamp01(Math.max(dominance, 1 - ringDensity * 12));
-    // Added marks are more often light than dark; dark thin lines are common in photos (gaps, shadows).
-    const tone = light ? 1 : 0.75;
-    // Letters are drawn with one pen: their strokes all have about the same width.
-    let steady = 0.8;
-    if (letters >= 3) {
-      const widths = g.map((c) => (2 * c.n) / Math.max(1, c.edge));
-      const m = widths.reduce((a, b) => a + b, 0) / widths.length;
-      const sd = Math.sqrt(widths.reduce((a, b) => a + (b - m) ** 2, 0) / widths.length);
-      steady = clamp01(1.3 - (sd / m) * 2.5);
-    }
+    const isolated = ringDensity < 0.01 ? 1 : clamp01(Math.max(dominance, 1 - ringDensity * 10));
+    const tone = light ? 1 : 0.85;
     const score = textLike * uniform * contrast * place * shape * fill * crowd * align * isolated * tone * steady;
-    if (score >= 0.05) found.push({ box, score, polarity: light ? "light" : "dark" });
+    if (score >= 0.05 || DEBUG.on) found.push({ box, score, polarity: light ? "light" : "dark", terms: { r, letters, textLike, uniform, contrast, place, shape, fill, crowd, align, isolated, tone, steady, colourStd, density, t } });
   }
   return found;
 }
 
 const MIN_SCORE = 0.3;
+export const DEBUG = { on: false, all: [] as Found[] };
 const area = (b: Bounds) => (b.x1 - b.x0) * (b.y1 - b.y0);
 const contains = (a: Bounds, b: Bounds, m = 3) => a.x0 - m <= b.x0 && a.y0 - m <= b.y0 && a.x1 + m >= b.x1 && a.y1 + m >= b.y1;
 const overlap = (a: Bounds, b: Bounds) => {
@@ -210,12 +231,109 @@ const overlap = (a: Bounds, b: Bounds) => {
   return ix > 0 && iy > 0 ? (ix * iy) / Math.min(area(a), area(b)) : 0;
 };
 
+/**
+ * Places worth a closer look, best first, without repeats: more than are kept in the end. Each is
+ * checked by reading it (see `textViews`): a real mark is almost always a word, a name or a date.
+ */
+export function detectCandidates(img: Rgba, max = 10, minScore = 0.12): Found[] {
+  const all = searchScales(img).sort((a, b) => b.score - a.score);
+  const out: Found[] = [];
+  for (const c of all) {
+    if (c.score < minScore || out.length >= max) break;
+    // The same place in the other polarity is kept: which one is the mark is settled by reading.
+    if (out.some((o) => o.polarity === c.polarity && overlap(o.box, c.box) > 0.6)) continue;
+    out.push(c);
+  }
+  return out;
+}
+
+/**
+ * Two pictures of a candidate made for reading it: its strokes in black on white, and its greys
+ * stretched with the strokes dark. Letters come out about 40 pixels tall, which suits the reader.
+ */
+export function textViews(img: Rgba, f: Found): Rgba[] {
+  const { width: W, height: H } = img;
+  const bh = f.box.y1 - f.box.y0, pad = Math.round(bh * 0.4) + 2;
+  const at = { x0: Math.max(0, f.box.x0 - pad), y0: Math.max(0, f.box.y0 - pad), x1: Math.min(W, f.box.x1 + pad), y1: Math.min(H, f.box.y1 + pad) };
+  const w = at.x1 - at.x0, h = at.y1 - at.y0;
+  const part = { data: new Uint8ClampedArray(w * h * 4), width: w, height: h };
+  for (let y = 0; y < h; y++) part.data.set(img.data.subarray(((at.y0 + y) * W + at.x0) * 4, ((at.y0 + y) * W + at.x1) * 4), y * w * 4);
+  const mask = strokeMask(part, f.polarity, f.terms?.r ?? Math.max(3, Math.round(Math.max(W, H) / 220)), 0);
+  const lum = luminance(part);
+  if (f.polarity === "light") for (let i = 0; i < lum.length; i++) lum[i] = 255 - lum[i];
+  const sorted = Float32Array.from(lum).sort();
+  const lo = sorted[Math.floor(sorted.length * 0.02)], hi = sorted[Math.floor(sorted.length * 0.98)];
+  const k = Math.max(1, Math.min(4, Math.round(40 / Math.max(1, bh))));
+  const view = (pix: (i: number) => number): Rgba => {
+    const vw = w * k, vh = h * k, data = new Uint8ClampedArray(vw * vh * 4);
+    for (let y = 0; y < vh; y++) for (let x = 0; x < vw; x++) {
+      const v = pix(Math.floor(y / k) * w + Math.floor(x / k)), o = (y * vw + x) * 4;
+      data[o] = data[o + 1] = data[o + 2] = v;
+      data[o + 3] = 255;
+    }
+    return { data, width: vw, height: vh };
+  };
+  return [view((i) => (mask[i] ? 0 : 255)), view((i) => ((lum[i] - lo) / Math.max(1, hi - lo)) * 255)];
+}
+
+/** The checked marks to keep: one per place, the polarity that read best, at most `max`. */
+export function pickMarks(list: Found[], max = 6): Found[] {
+  const order = [...list].sort((a, b) => (b.read ?? 0) - (a.read ?? 0) || b.score - a.score);
+  const out: Found[] = [];
+  for (const f of order) {
+    if (out.length >= max) break;
+    if (!out.some((o) => overlap(o.box, f.box) > 0.5)) out.push(f);
+  }
+  return out;
+}
+
+/** How many letters and digits of a reading are trusted: words read with confidence above 60. */
+export function trustedChars(words: { text: string; confidence: number }[]) {
+  return words.filter((w) => w.confidence > 60).reduce((n, w) => n + w.text.replace(/[^\p{L}\p{N}]/gu, "").length, 0);
+}
+
+/** The picture shrunk by a whole factor, each pixel the average of a k×k square. */
+function shrink(img: Rgba, k: number): Rgba {
+  const w = Math.floor(img.width / k), h = Math.floor(img.height / k), out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let r = 0, g = 0, b = 0;
+    for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) {
+      const i = ((y * k + dy) * img.width + x * k + dx) * 4;
+      r += img.data[i]; g += img.data[i + 1]; b += img.data[i + 2];
+    }
+    const o = (y * w + x) * 4, n = k * k;
+    out[o] = r / n; out[o + 1] = g / n; out[o + 2] = b / n; out[o + 3] = 255;
+  }
+  return { data: out, width: w, height: h };
+}
+
+/**
+ * Both kinds of mark: ordinary text at full size, and big letters across the middle on a copy
+ * shrunk three times, where they become ordinary text. Boxes are in the picture's pixels.
+ */
+function searchScales(img: Rgba): Found[] {
+  const { width: W, height: H } = img;
+  const r = Math.max(3, Math.round(Math.max(W, H) / 220));
+  const out = [...findPolarity(img, luminance(img), r, true), ...findPolarity(img, luminance(img), r, false)];
+  const K = 3;
+  if (Math.min(W, H) >= 60 * K) {
+    const small = shrink(img, K);
+    const Ls = luminance(small);
+    const rs = Math.max(2, Math.round(r / K) + 1);
+    for (const f of [...findPolarity(small, Ls, rs, true), ...findPolarity(small, Ls, rs, false)]) {
+      const box = { x0: f.box.x0 * K, y0: f.box.y0 * K, x1: Math.min(W, f.box.x1 * K), y1: Math.min(H, f.box.y1 * K) };
+      // Big marks only: small text is already looked for at full size.
+      if (box.y1 - box.y0 < r * 8) continue;
+      out.push({ ...f, box, terms: { ...f.terms, r: rs * K } });
+    }
+  }
+  return out;
+}
+
 /** Likely marks, best first, in the picture's pixels. Works best on a copy about 1200 pixels wide. */
 export function detectMarks(img: Rgba, max = 5): Found[] {
-  const { width: W, height: H } = img;
-  const L = luminance(img);
-  const r = Math.max(3, Math.round(Math.max(W, H) / 220));
-  const candidates = [...findPolarity(img, L, r, true), ...findPolarity(img, L, r, false)].sort((a, b) => b.score - a.score);
+  const candidates = searchScales(img).sort((a, b) => b.score - a.score);
+  if (DEBUG.on) DEBUG.all = candidates;
   const strong = candidates.filter((c) => c.score >= MIN_SCORE);
   if (!strong.length) return [];
   // The holes inside letters (or between them) look like strokes of the other tone. When a find

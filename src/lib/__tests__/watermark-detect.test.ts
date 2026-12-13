@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectMarks, similarRegion, strokeMask } from "../watermark-detect";
+import { detectCandidates, detectMarks, pickMarks, similarRegion, strokeMask, textViews, trustedChars, type Found } from "../watermark-detect";
 import { cropRgba, type Rgba } from "../inpaint";
 
 // A pretend photo: sky gradient with noise, a patch of mottled foliage, and blocky letters
@@ -89,5 +89,30 @@ describe("watermark detection", () => {
     for (const v of r) on += v;
     expect(on).toBeGreaterThan(50);
     expect(on).toBeLessThan(3000);
+  });
+
+  it("offers the letters as a place to read, with pictures fit for reading", () => {
+    const { img, mark } = photo(true);
+    const cands = detectCandidates(img);
+    const hit = cands.find((c) => c.polarity === "light" && c.box.x0 <= mark.x0 + 2 && c.box.x1 >= mark.x1 - 8);
+    expect(hit).toBeTruthy();
+    const [strokes, greys] = textViews(img, hit!);
+    // The whole word with a margin, dark strokes on white.
+    expect(strokes.width).toBeGreaterThan(mark.x1 - mark.x0);
+    expect(greys.width).toBe(strokes.width);
+    let dark = 0;
+    for (let i = 0; i < strokes.data.length; i += 4) if (strokes.data[i] === 0) dark++;
+    const share = dark / (strokes.width * strokes.height);
+    expect(share).toBeGreaterThan(0.1);
+    expect(share).toBeLessThan(0.6);
+  });
+
+  it("trusts only confident letters and keeps the best-read polarity of a place", () => {
+    expect(trustedChars([{ text: "©Marie", confidence: 91 }, { text: "x;", confidence: 95 }, { text: "Laurent", confidence: 40 }])).toBe(6);
+    const box = { x0: 10, y0: 10, x1: 110, y1: 30 };
+    const light: Found = { box, score: 0.4, polarity: "light", read: 9 };
+    const dark: Found = { box: { ...box, x1: 105 }, score: 0.6, polarity: "dark", read: 1 };
+    const other: Found = { box: { x0: 400, y0: 10, x1: 480, y1: 30 }, score: 0.2, polarity: "light", read: 4 };
+    expect(pickMarks([dark, other, light])).toEqual([light, other]);
   });
 });

@@ -13,7 +13,8 @@ import { useWidth } from "@/components/pdf/page-canvas";
 import { areaPx, type Area } from "@/lib/areas";
 import { readMeta, writeJpegMeta, writePngIcc, type ImageMeta } from "@/lib/image-meta";
 import { dilate, workArea, type Bounds } from "@/lib/inpaint";
-import type { Found } from "@/lib/watermark-detect";
+import { pickMarks, trustedChars, type Found } from "@/lib/watermark-detect";
+import { createLineReader } from "@/lib/ocr";
 import { useIncoming } from "@/lib/incoming";
 import { baseName, downloadBlob } from "@/lib/output";
 import { publishOutput } from "@/lib/outbox";
@@ -26,6 +27,7 @@ const MASK_SIDE = 4096; // the marks layer is full size up to this many pixels w
 const GROW = 2; // marks are grown by this many pixels, to catch the soft edges of a logo
 const DETECT_SIDE = 1200; // marks are looked for on a copy this wide or tall
 const JPEG_QUALITY = 0.98;
+const MIN_CHARS = 3; // letters or digits read with confidence before a place counts as a mark
 
 type Tool = "brush" | "eraser" | "wand" | "box";
 type Patch = { area: Bounds; before: ImageData; after: ImageData };
@@ -110,10 +112,11 @@ export default function RemoveWatermark() {
   const maskEl = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<{ x: number; y: number } | null>(null);
   const pending = useRef<ImageBitmap | null>(null);
+  const readerRef = useRef<Awaited<ReturnType<typeof createLineReader>> | null>(null);
   const [boxRef, boxWidth] = useWidth<HTMLDivElement>();
   const originalUrl = useObjectUrl(photo?.file ?? null);
 
-  useEffect(() => () => client.cancel(), [client]);
+  useEffect(() => () => { client.cancel(); void readerRef.current?.stop(); readerRef.current = null; }, [client]);
   useEffect(() => {
     publishOutput("remove-watermark", result ? { files: [new File([result.blob], result.name, { type: result.blob.type })] } : null);
   }, [result]);
@@ -196,6 +199,34 @@ export default function RemoveWatermark() {
 
   // ---------- Finding marks ----------
 
+  /**
+   * Places that may be marks are read like text: a real mark is a word, a name or a date, while
+   * leaves or gravel read as nothing. If the reader can't start, the shapes' own score decides.
+   */
+  async function findMarks(px: ImageData): Promise<Found[]> {
+    const { found, views } = await client.call<{ found: Found[]; views: { data: Uint8ClampedArray; width: number; height: number }[][] }>(
+      "candidates", { data: px.data, width: px.width, height: px.height });
+    if (!found.length) return [];
+    let reader: Awaited<ReturnType<typeof createLineReader>> | null = null;
+    try {
+      reader = readerRef.current ??= await createLineReader();
+    } catch {
+      return pickMarks(found.filter((f) => f.score >= 0.6));
+    }
+    const kept: Found[] = [];
+    for (let i = 0; i < found.length; i++) {
+      // The strokes alone read well only in the right polarity; the greys read either way.
+      const [strokes, greys] = await Promise.all(views[i].map(async (v) => {
+        const cv = document.createElement("canvas");
+        cv.width = v.width; cv.height = v.height;
+        cv.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(v.data), v.width, v.height), 0, 0);
+        return trustedChars(await reader.read(cv));
+      }));
+      if (Math.max(strokes, greys) >= MIN_CHARS) kept.push({ ...found[i], read: strokes });
+    }
+    return pickMarks(kept);
+  }
+
   async function detect() {
     const c = work.current;
     if (!c) return;
@@ -211,11 +242,13 @@ export default function RemoveWatermark() {
       sg.imageSmoothingQuality = "high";
       sg.drawImage(c, 0, 0, sw, sh);
       const px = sg.getImageData(0, 0, sw, sh);
-      const hits = await client.call<Found[]>("detect", { data: px.data, width: sw, height: sh }, { transfer: [px.data.buffer] });
-      const radius = Math.max(3, Math.round(Math.max(sw, sh) / 220)) / s;
+      const hits = await findMarks(px);
+      const base = Math.max(3, Math.round(Math.max(sw, sh) / 220));
       const g = c.getContext("2d", { willReadFrequently: true })!;
       let n = 0;
       for (const f of hits) {
+        // Big marks were found on a shrunk copy, with a wider pen.
+        const radius = (f.terms?.r ?? base) / s;
         const bh = (f.box.y1 - f.box.y0) / s;
         const pad = Math.max(8, Math.round(bh * 0.5));
         const at = { x0: Math.max(0, Math.floor(f.box.x0 / s) - pad), y0: Math.max(0, Math.floor(f.box.y0 / s) - pad), x1: Math.min(W, Math.ceil(f.box.x1 / s) + pad), y1: Math.min(H, Math.ceil(f.box.y1 / s) + pad) };

@@ -48,6 +48,27 @@ export async function createOcr(lang: OcrLang, onProgress?: (p: number) => void)
   return { read, stop: () => worker.terminate() };
 }
 
+/**
+ * Reads one line of text at a time, for checking whether a place in a photo is written text
+ * (a watermark, a date) or just detail. English letters and digits cover the marks people add.
+ */
+export async function createLineReader() {
+  const { createWorker, OEM, PSM } = await import("tesseract.js");
+  const worker: TWorker = await createWorker(["eng"], OEM.LSTM_ONLY, {
+    workerPath: BASE + "worker.min.js",
+    corePath: BASE + "core/",
+    langPath: BASE + "lang",
+    workerBlobURL: false,
+    gzip: true,
+  });
+  await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE });
+  async function read(image: HTMLCanvasElement) {
+    const { data } = await worker.recognize(image, {}, { blocks: true });
+    return (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.map((w) => ({ text: w.text, confidence: w.confidence })))));
+  }
+  return { read, stop: () => worker.terminate() };
+}
+
 /** A made-up scanned page: dark text on slightly grey paper, as a JPEG. For the "try a sample" buttons. */
 export async function scanSample(lines: string[], width = 1240, height = 1754): Promise<Blob> {
   const c = document.createElement("canvas");
