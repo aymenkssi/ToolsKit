@@ -26,6 +26,12 @@ const MAX_PIXELS = 40_000_000;
 const MASK_SIDE = 4096; // the marks layer is full size up to this many pixels wide or tall
 const GROW = 2; // marks are grown by this many pixels, to catch the soft edges of a logo
 const DETECT_SIDE = 1200; // marks are looked for on a copy this wide or tall
+const TILT_SIDE = 640; // the slant of repeated marks is measured on a copy this wide or tall
+const TURN_SIDE = 3000; // a straightened copy of the photo is at most this wide or tall
+const MANY = 30; // marks repeated across the photo: how many are kept
+
+/** A straightened copy of the photo: turned by `rad`, scaled by `q`, `w` by `h` pixels. */
+type Turn = { rad: number; q: number; w: number; h: number };
 const JPEG_QUALITY = 0.98;
 // A place counts as a mark when this many letters or digits are read with confidence in one of its
 // two pictures, or SURE_BOTH in each. Measured on real photos: detail rarely reads like this.
@@ -181,8 +187,11 @@ export default function RemoveWatermark() {
     setSelected(null);
   }
 
-  /** Puts a mask (1 where marked) of a part of the photo onto the marks layer. */
-  function paintMask(mask: Uint8Array, at: Bounds) {
+  /**
+   * Puts a mask (1 where marked) of a part of the photo onto the marks layer. With `turn`, the
+   * part comes from a straightened copy of the photo, and is turned back as it is drawn.
+   */
+  function paintMask(mask: Uint8Array, at: Bounds, turn?: Turn) {
     const m = maskEl.current!;
     const w = at.x1 - at.x0, h = at.y1 - at.y0;
     const t = document.createElement("canvas");
@@ -192,10 +201,25 @@ export default function RemoveWatermark() {
     let any = false;
     for (let i = 0; i < mask.length; i++) if (mask[i]) { img.data[i * 4] = 255; img.data[i * 4 + 3] = 255; any = true; }
     if (!any) return false;
+    const on = turn ? backFrom(turn, at) : at;
+    if (on.x1 <= on.x0 || on.y1 <= on.y0) return false;
     tg.putImageData(img, 0, 0);
     const k = m.width / photo!.width;
-    m.getContext("2d")!.drawImage(t, at.x0 * k, at.y0 * k, w * k, h * k);
-    setMarks((r) => [...r, at]);
+    const mg = m.getContext("2d")!;
+    if (!turn) {
+      mg.drawImage(t, at.x0 * k, at.y0 * k, w * k, h * k);
+      setMarks((r) => [...r, at]);
+    } else {
+      mg.save();
+      mg.scale(k, k);
+      mg.translate(photo!.width / 2, photo!.height / 2);
+      mg.rotate(-turn.rad);
+      mg.scale(1 / turn.q, 1 / turn.q);
+      mg.translate(-turn.w / 2, -turn.h / 2);
+      mg.drawImage(t, at.x0, at.y0);
+      mg.restore();
+      setMarks((r) => [...r, on]);
+    }
     setResult(null);
     return true;
   }
@@ -206,20 +230,21 @@ export default function RemoveWatermark() {
    * Places that may be marks are read like text: a real mark is a word, a name or a date, while
    * leaves or gravel read as nothing. If the reader can't start, the shapes' own score decides.
    */
-  async function findMarks(px: ImageData): Promise<Found[]> {
+  async function findMarks(px: ImageData, max = 6, cut?: (b: Bounds) => boolean): Promise<Found[]> {
     const { found, views } = await client.call<{ found: Found[]; views: { data: Uint8ClampedArray; width: number; height: number }[][] }>(
-      "candidates", { data: px.data, width: px.width, height: px.height });
+      "candidates", { data: px.data, width: px.width, height: px.height, max: max > 6 ? max : undefined });
     if (!found.length) return [];
     let reader: Awaited<ReturnType<typeof createLineReader>> | null = null;
     try {
       reader = readerRef.current ??= await createLineReader();
     } catch {
-      return pickMarks(found.filter((f) => f.score >= 0.6));
+      return pickMarks(found.filter((f) => f.score >= 0.6), max);
     }
     const kept: Found[] = [];
     for (let i = 0; i < found.length; i++) {
       // The strokes alone read well only in the right polarity; the greys read either way.
       const [strokes, greys] = await Promise.all(views[i].map(async (v) => {
+        if (v.width < 8 || v.height < 8) return 0;
         const cv = document.createElement("canvas");
         cv.width = v.width; cv.height = v.height;
         cv.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(v.data), v.width, v.height), 0, 0);
@@ -227,7 +252,87 @@ export default function RemoveWatermark() {
       }));
       if (Math.max(strokes, greys) >= SURE_ONE || Math.min(strokes, greys) >= SURE_BOTH) kept.push({ ...found[i], read: strokes });
     }
-    return pickMarks(kept);
+    if (max > 6 && kept.length >= 2) kept.push(...found.filter((f) => !kept.some((k) => k.box === f.box) && sameAs(f, kept, cut)));
+    return pickMarks(kept, max);
+  }
+
+  /**
+   * A mark repeated across the photo: the copies that couldn't be read (on a busy background)
+   * still have the tone and the size of the ones that were. Only a copy the photo's edge cuts
+   * (`cut`) may be shorter.
+   */
+  function sameAs(f: Found, read: Found[], cut?: (b: Bounds) => boolean) {
+    const h = (b: Bounds) => b.y1 - b.y0, w = (b: Bounds) => b.x1 - b.x0;
+    const longest = Math.max(...read.map((k) => w(k.box)));
+    return read.some((k) => k.polarity === f.polarity && Math.abs(h(f.box) - h(k.box)) <= h(k.box) * 0.3)
+      && w(f.box) <= longest * 1.2 && (w(f.box) >= longest * 0.85 || !!cut?.(f.box));
+  }
+
+  /** Copy of a canvas at most `side` pixels wide or tall, and its pixels. */
+  function shrunk(src: HTMLCanvasElement, side: number) {
+    const s = Math.min(1, side / Math.max(src.width, src.height));
+    const w = Math.max(1, Math.round(src.width * s)), h = Math.max(1, Math.round(src.height * s));
+    const small = document.createElement("canvas");
+    small.width = w; small.height = h;
+    const g = small.getContext("2d", { willReadFrequently: true })!;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(src, 0, 0, w, h);
+    return { s, px: g.getImageData(0, 0, w, h) };
+  }
+
+  /** Finds marks on a canvas (the photo, or a straightened copy) and marks them. Returns how many. */
+  async function markOn(src: HTMLCanvasElement, max: number, turn?: Turn) {
+    const W = src.width, H = src.height;
+    const { s, px } = shrunk(src, DETECT_SIDE);
+    // On a straightened copy, a box partly outside the photo is cut by its edge.
+    const cut = turn && ((b: Bounds) => {
+      const on = backFrom(turn, { x0: b.x0 / s, y0: b.y0 / s, x1: b.x1 / s, y1: b.y1 / s }, false);
+      return on.x0 < 0 || on.y0 < 0 || on.x1 > photo!.width || on.y1 > photo!.height;
+    });
+    const hits = await findMarks(px, max, cut);
+    const base = Math.max(3, Math.round(Math.max(px.width, px.height) / 220));
+    const g = src.getContext("2d", { willReadFrequently: true })!;
+    let n = 0;
+    for (const f of hits) {
+      // Big marks were found on a shrunk copy, with a wider pen.
+      const radius = (f.terms?.r ?? base) / s;
+      const bh = (f.box.y1 - f.box.y0) / s;
+      // Wider along the line: the rest of a name or the symbol of a logo often sits just beside what was read.
+      const padX = Math.max(12, Math.round(bh * 3)), padY = Math.max(8, Math.round(bh * 1.1));
+      const at = { x0: Math.max(0, Math.floor(f.box.x0 / s) - padX), y0: Math.max(0, Math.floor(f.box.y0 / s) - padY), x1: Math.min(W, Math.ceil(f.box.x1 / s) + padX), y1: Math.min(H, Math.ceil(f.box.y1 / s) + padY) };
+      const part = g.getImageData(at.x0, at.y0, at.x1 - at.x0, at.y1 - at.y0);
+      // Where the mark was read, in the part's pixels: the line grows from there.
+      const seed = { x0: Math.floor(f.box.x0 / s) - at.x0, y0: Math.floor(f.box.y0 / s) - at.y0, x1: Math.ceil(f.box.x1 / s) - at.x0, y1: Math.ceil(f.box.y1 / s) - at.y0 };
+      const mask = await client.call<Uint8Array>("refine", { data: part.data, width: part.width, height: part.height, polarity: f.polarity, radius, grow: GROW, seed }, { transfer: [part.data.buffer] });
+      if (paintMask(mask, at, turn)) n++;
+    }
+    return n;
+  }
+
+  /**
+   * Text repeated across the photo on a slant: measure the slant, straighten a copy of the
+   * photo, find the marks on it, and turn them back onto the photo.
+   */
+  async function markSlanted(c: HTMLCanvasElement) {
+    const { px } = shrunk(c, TILT_SIDE);
+    const deg = await client.call<number>("tilt", { data: px.data, width: px.width, height: px.height }, { transfer: [px.data.buffer] });
+    if (!deg) return 0;
+    const rad = (deg * Math.PI) / 180, cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+    const rw = c.width * cos + c.height * sin, rh = c.width * sin + c.height * cos;
+    const q = Math.min(1, TURN_SIDE / Math.max(rw, rh));
+    const turned = document.createElement("canvas");
+    turned.width = Math.round(rw * q); turned.height = Math.round(rh * q);
+    const tg = turned.getContext("2d", { willReadFrequently: true })!;
+    // The corners the photo doesn't cover get its average colour: no edge for the search to find.
+    const avg = shrunk(c, 1).px.data;
+    tg.fillStyle = `rgb(${avg[0]} ${avg[1]} ${avg[2]})`;
+    tg.fillRect(0, 0, turned.width, turned.height);
+    tg.translate(turned.width / 2, turned.height / 2);
+    tg.rotate(rad);
+    tg.scale(q, q);
+    tg.imageSmoothingQuality = "high";
+    tg.drawImage(c, -c.width / 2, -c.height / 2);
+    return markOn(turned, MANY, { rad, q, w: turned.width, h: turned.height });
   }
 
   async function detect() {
@@ -236,32 +341,8 @@ export default function RemoveWatermark() {
     setBusy("detect");
     setError(null);
     try {
-      const W = c.width, H = c.height;
-      const s = Math.min(1, DETECT_SIDE / Math.max(W, H));
-      const sw = Math.max(1, Math.round(W * s)), sh = Math.max(1, Math.round(H * s));
-      const small = document.createElement("canvas");
-      small.width = sw; small.height = sh;
-      const sg = small.getContext("2d", { willReadFrequently: true })!;
-      sg.imageSmoothingQuality = "high";
-      sg.drawImage(c, 0, 0, sw, sh);
-      const px = sg.getImageData(0, 0, sw, sh);
-      const hits = await findMarks(px);
-      const base = Math.max(3, Math.round(Math.max(sw, sh) / 220));
-      const g = c.getContext("2d", { willReadFrequently: true })!;
-      let n = 0;
-      for (const f of hits) {
-        // Big marks were found on a shrunk copy, with a wider pen.
-        const radius = (f.terms?.r ?? base) / s;
-        const bh = (f.box.y1 - f.box.y0) / s;
-        // Wider along the line: the rest of a name or the symbol of a logo often sits just beside what was read.
-        const padX = Math.max(12, Math.round(bh * 3)), padY = Math.max(8, Math.round(bh * 1.1));
-        const at = { x0: Math.max(0, Math.floor(f.box.x0 / s) - padX), y0: Math.max(0, Math.floor(f.box.y0 / s) - padY), x1: Math.min(W, Math.ceil(f.box.x1 / s) + padX), y1: Math.min(H, Math.ceil(f.box.y1 / s) + padY) };
-        const part = g.getImageData(at.x0, at.y0, at.x1 - at.x0, at.y1 - at.y0);
-        // Where the mark was read, in the part's pixels: the line grows from there.
-        const seed = { x0: Math.floor(f.box.x0 / s) - at.x0, y0: Math.floor(f.box.y0 / s) - at.y0, x1: Math.ceil(f.box.x1 / s) - at.x0, y1: Math.ceil(f.box.y1 / s) - at.y0 };
-        const mask = await client.call<Uint8Array>("refine", { data: part.data, width: part.width, height: part.height, polarity: f.polarity, radius, grow: GROW, seed }, { transfer: [part.data.buffer] });
-        if (paintMask(mask, at)) n++;
-      }
+      let n = await markOn(c, 6);
+      if (!n) n = await markSlanted(c);
       setFound(n);
     } catch (e) {
       const err = e as WorkerError;
@@ -269,6 +350,23 @@ export default function RemoveWatermark() {
     } finally {
       setBusy(null);
     }
+  }
+
+  /** Where a part of a straightened copy lies on the photo, as a rectangle around it. */
+  function backFrom(turn: Turn, at: Bounds, clip = true): Bounds {
+    const W = photo!.width, H = photo!.height;
+    const cos = Math.cos(-turn.rad), sin = Math.sin(-turn.rad);
+    const xs: number[] = [], ys: number[] = [];
+    for (const [x, y] of [[at.x0, at.y0], [at.x1, at.y0], [at.x0, at.y1], [at.x1, at.y1]]) {
+      const dx = (x - turn.w / 2) / turn.q, dy = (y - turn.h / 2) / turn.q;
+      xs.push(W / 2 + dx * cos - dy * sin);
+      ys.push(H / 2 + dx * sin + dy * cos);
+    }
+    if (!clip) return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+    return {
+      x0: Math.max(0, Math.floor(Math.min(...xs))), y0: Math.max(0, Math.floor(Math.min(...ys))),
+      x1: Math.min(W, Math.ceil(Math.max(...xs))), y1: Math.min(H, Math.ceil(Math.max(...ys))),
+    };
   }
 
   async function wandAt(e: PointerEvent<HTMLCanvasElement>) {

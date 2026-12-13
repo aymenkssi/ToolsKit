@@ -234,8 +234,8 @@ const overlap = (a: Bounds, b: Bounds) => {
  * Places worth a closer look, best first, without repeats: more than are kept in the end. Each is
  * checked by reading it (see `textViews`): a real mark is almost always a word, a name or a date.
  */
-export function detectCandidates(img: Rgba, max = 10, minScore = 0.12): Found[] {
-  const all = searchScales(img).sort((a, b) => b.score - a.score);
+export function detectCandidates(img: Rgba, max = 10, minScore = 0.12, bigToo = true): Found[] {
+  const all = searchScales(img, bigToo).sort((a, b) => b.score - a.score);
   const out: Found[] = [];
   for (const c of all) {
     if (c.score < minScore || out.length >= max) break;
@@ -313,12 +313,12 @@ function shrink(img: Rgba, k: number): Rgba {
  * Both kinds of mark: ordinary text at full size, and big letters across the middle on a copy
  * shrunk three times, where they become ordinary text. Boxes are in the picture's pixels.
  */
-function searchScales(img: Rgba): Found[] {
+function searchScales(img: Rgba, bigToo = true): Found[] {
   const { width: W, height: H } = img;
   const r = Math.max(3, Math.round(Math.max(W, H) / 220));
   const out = [...findPolarity(img, luminance(img), r, true), ...findPolarity(img, luminance(img), r, false)];
   const K = 3;
-  if (Math.min(W, H) >= 60 * K) {
+  if (bigToo && Math.min(W, H) >= 60 * K) {
     const small = shrink(img, K);
     const Ls = luminance(small);
     const rs = Math.max(2, Math.round(r / K) + 1);
@@ -330,6 +330,66 @@ function searchScales(img: Rgba): Found[] {
     }
   }
   return out;
+}
+
+/**
+ * The picture turned `deg` degrees clockwise, on a canvas just big enough, the corners filled with
+ * `fill`. Nearest pixel: this is only for looking, not for keeping.
+ */
+export function rotateRgba(img: Rgba, deg: number, fill: [number, number, number]): Rgba {
+  const { width: W, height: H, data } = img;
+  const t = (deg * Math.PI) / 180, cos = Math.cos(t), sin = Math.sin(t);
+  const w = Math.ceil(Math.abs(W * cos) + Math.abs(H * sin)), h = Math.ceil(Math.abs(W * sin) + Math.abs(H * cos));
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const dy = y + 0.5 - h / 2;
+    for (let x = 0; x < w; x++) {
+      const dx = x + 0.5 - w / 2;
+      const sx = Math.floor(cos * dx + sin * dy + W / 2), sy = Math.floor(-sin * dx + cos * dy + H / 2);
+      const o = (y * w + x) * 4;
+      if (sx >= 0 && sy >= 0 && sx < W && sy < H) {
+        const i = (sy * W + sx) * 4;
+        out[o] = data[i]; out[o + 1] = data[i + 1]; out[o + 2] = data[i + 2];
+      } else {
+        out[o] = fill[0]; out[o + 1] = fill[1]; out[o + 2] = fill[2];
+      }
+      out[o + 3] = 255;
+    }
+  }
+  return { data: out, width: w, height: h };
+}
+
+/** The picture's average colour. */
+export function meanColour(img: Rgba): [number, number, number] {
+  let r = 0, g = 0, b = 0;
+  const n = img.width * img.height;
+  for (let i = 0; i < n; i++) { r += img.data[i * 4]; g += img.data[i * 4 + 1]; b += img.data[i * 4 + 2]; }
+  return [r / n, g / n, b / n].map(Math.round) as [number, number, number];
+}
+
+/**
+ * The slant of words written across the picture at an angle, often repeated all over it, in degrees
+ * clockwise to turn the picture by so they lie flat; 0 when no slanted writing stands out. Works on
+ * a small copy (about 640 pixels wide): the words of such marks are big.
+ */
+export function findTilt(img: Rgba): number {
+  const fill = meanColour(img);
+  const strength = (deg: number) => {
+    const c = detectCandidates(deg ? rotateRgba(img, deg, fill) : img, 8, 0.12, false);
+    return c.slice(0, 5).reduce((s, f) => s + f.score, 0);
+  };
+  const flat = strength(0);
+  let best = 0, bestScore = 0;
+  for (const deg of [-45, -35, -25, 25, 35, 45]) {
+    const v = strength(deg);
+    if (v > bestScore) { best = deg; bestScore = v; }
+  }
+  for (const deg of [best - 5, best + 5]) {
+    const v = strength(deg);
+    if (v > bestScore) { best = deg; bestScore = v; }
+  }
+  // Several letter-like lines, clearly more of them than with the picture as it is.
+  return bestScore >= 2 && bestScore >= flat * 1.6 ? best : 0;
 }
 
 /** Likely marks, best first, in the picture's pixels. Works best on a copy about 1200 pixels wide. */

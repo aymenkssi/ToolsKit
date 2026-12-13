@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectCandidates, detectMarks, pickMarks, similarRegion, strokeMask, textViews, trustedChars, type Found } from "../watermark-detect";
+import { detectCandidates, detectMarks, findTilt, pickMarks, rotateRgba, similarRegion, strokeMask, textViews, trustedChars, type Found } from "../watermark-detect";
 import { cropRgba, type Rgba } from "../inpaint";
 
 // A pretend photo: sky gradient with noise, a patch of mottled foliage, and blocky letters
@@ -115,4 +115,31 @@ describe("watermark detection", () => {
     const other: Found = { box: { x0: 400, y0: 10, x1: 480, y1: 30 }, score: 0.2, polarity: "light", read: 4 };
     expect(pickMarks([dark, other, light])).toEqual([light, other]);
   });
+
+  it("turns a picture clockwise about its centre", () => {
+    const img = { data: new Uint8ClampedArray(9 * 9 * 4), width: 9, height: 9 };
+    img.data[(1 * 9 + 4) * 4] = 255; // a red dot above the centre
+    const r = rotateRgba(img, 90, [0, 0, 0]);
+    expect(r.width).toBe(9);
+    expect(r.data[(4 * 9 + 7) * 4]).toBe(255); // now right of the centre
+    expect(r.data[(1 * 9 + 4) * 4]).toBe(0);
+  });
+
+  it("measures the slant of a mark repeated across the photo, and finds none on a level one", () => {
+    const { img } = photo(false);
+    // Rows of the same word over the whole picture, as a tiled watermark does.
+    const word = (x0: number, y0: number) => {
+      const bars = [[0, 0, 4, 26], [0, 0, 16, 4], [0, 11, 12, 4], [0, 22, 16, 4]];
+      for (let g = 0; g < 7; g++) for (const [bx, by, bw, bh] of bars) for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+        const px = x0 + g * 22 + bx + x, py = y0 + by + y;
+        if (px < 0 || py < 0 || px >= img.width || py >= img.height) continue;
+        const i = (py * img.width + px) * 4;
+        for (let c = 0; c < 3; c++) img.data[i + c] = img.data[i + c] * 0.3 + 255 * 0.7;
+      }
+    };
+    for (let y = 30; y < 600; y += 110) for (let x = 20 + (y % 220); x < 900; x += 260) word(x, y);
+    expect(findTilt(img)).toBe(0);
+    const slanted = rotateRgba(img, -35, [120, 150, 180]);
+    expect(Math.abs(findTilt(slanted) - 35)).toBeLessThanOrEqual(5);
+  }, 60000);
 });

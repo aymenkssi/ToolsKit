@@ -3,7 +3,7 @@
 // and selecting a mark by its colour.
 
 import { dilate, fillMarked } from "../lib/inpaint";
-import { detectCandidates, detectMarks, similarRegion, strokeMask, textViews } from "../lib/watermark-detect";
+import { detectCandidates, detectMarks, findTilt, similarRegion, strokeMask, textViews } from "../lib/watermark-detect";
 
 type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 type FillIn = Pixels & { mask: Uint8Array; method?: "patch" | "smooth" };
@@ -24,10 +24,13 @@ self.onmessage = (e: MessageEvent<{ id: number; type: string; payload: unknown }
       post({ id, result: detectMarks(payload as Pixels) });
     } else if (type === "candidates") {
       // Places that may be marks, each with two pictures of it for the text reader.
-      const img = payload as Pixels;
-      const found = detectCandidates(img);
+      const img = payload as Pixels & { max?: number };
+      const found = detectCandidates(img, img.max);
       const views = found.map((f) => textViews(img, f));
       post({ id, result: { found, views } }, views.flatMap((v) => v.map((x) => x.data.buffer)));
+    } else if (type === "tilt") {
+      // The slant of text repeated across the picture, in degrees (0 when there is none).
+      post({ id, result: findTilt(payload as Pixels) });
     } else if (type === "refine") {
       const p = payload as RefineIn;
       const mask = strokeMask(p, p.polarity, p.radius, p.grow, p.seed);

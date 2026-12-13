@@ -176,7 +176,9 @@ export default function VideoEditor() {
 
   useIncoming("video-editor", ({ files }) => { if (files.length) void addFiles(files); });
 
-  // One hidden player per video file, for the preview; music has its own.
+  // One hidden player per video file, for the preview; music has its own. A player that has
+  // a new picture ready asks for the preview to be drawn again.
+  const redraw = useRef(() => {});
   useEffect(() => {
     for (const m of Object.values(media)) {
       if (m.kind === "video" && !videos.current[m.id]) {
@@ -184,8 +186,8 @@ export default function VideoEditor() {
         v.src = m.url;
         v.preload = "auto";
         v.playsInline = true;
-        v.addEventListener("seeked", () => requestDraw());
-        v.addEventListener("loadeddata", () => requestDraw());
+        v.addEventListener("seeked", () => redraw.current());
+        v.addEventListener("loadeddata", () => redraw.current());
         videos.current[m.id] = v;
       }
     }
@@ -230,6 +232,7 @@ export default function VideoEditor() {
   const requestDraw = useCallback(() => {
     requestAnimationFrame(() => draw(clock.current.t));
   }, [draw]);
+  useEffect(() => { redraw.current = requestDraw; }, [requestDraw]);
 
   const placePlayhead = useCallback((t: number) => {
     const el = playhead.current;
