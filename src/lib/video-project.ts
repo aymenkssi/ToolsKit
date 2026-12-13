@@ -100,6 +100,16 @@ export function moveClip(p: Project, id: string, by: -1 | 1): Project {
   return { ...p, clips };
 }
 
+/** Takes a clip out and puts it back at position `to` (0 is first), counted among the clips that stay. */
+export function reorderClip(p: Project, id: string, to: number): Project {
+  const i = p.clips.findIndex((c) => c.id === id);
+  if (i < 0) return p;
+  const rest = p.clips.filter((c) => c.id !== id);
+  const at = Math.max(0, Math.min(rest.length, Math.round(to)));
+  if (at === i) return p;
+  return { ...p, clips: [...rest.slice(0, at), p.clips[i], ...rest.slice(at)] };
+}
+
 /** How bright the picture is at `local` seconds into a clip: 0 is black, 1 is full. */
 export function fadeLevel(clip: Clip, local: number) {
   const len = clipLength(clip);

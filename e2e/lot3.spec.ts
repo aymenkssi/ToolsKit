@@ -232,6 +232,34 @@ test.describe("Video editor timeline", () => {
   });
 });
 
+test.describe("Video editor order", () => {
+  test("VE-H3 a clip is dragged after the others, and moved back with Alt+arrow", async ({ page }) => {
+    await page.goto("/tools/video-editor/");
+    await page.getByRole("button", { name: "Try with two sample clips" }).click();
+    await expect(page.getByRole("button", { name: /^Clip 2:/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: /^Clip 1: sample-1\.mp4/ })).toBeVisible();
+
+    await page.getByRole("region", { name: "Timeline" }).scrollIntoViewIfNeeded();
+    const first = (await page.getByRole("button", { name: /^Clip 1:/ }).boundingBox())!;
+    const second = (await page.getByRole("button", { name: /^Clip 2:/ }).boundingBox())!;
+    await page.mouse.move(first.x + 20, first.y + first.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(second.x + second.width - 5, first.y + first.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.getByRole("button", { name: /^Clip 1: sample-2\.mp4/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Clip 2: sample-1\.mp4/ })).toBeVisible();
+    // The moved clip is selected and the playhead sits at its new start.
+    await expect(page.getByRole("heading", { name: "Clip 2 of 2" })).toBeVisible();
+    await expect(page.getByLabel("Playhead")).toHaveValue(/^3(\.0)?/);
+
+    await page.getByRole("button", { name: /^Clip 2:/ }).focus();
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(page.getByRole("button", { name: /^Clip 1: sample-1\.mp4/ })).toBeVisible();
+    await page.keyboard.press("Control+z");
+    await expect(page.getByRole("button", { name: /^Clip 1: sample-2\.mp4/ })).toBeVisible();
+  });
+});
+
 test.describe("Office files", () => {
   // The preview frame runs no scripts by design; the accessibility checker tries to, and is refused.
   test.beforeEach(({ guard }) => guard.allowConsole(/Blocked script execution in 'about:blank'/));

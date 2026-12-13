@@ -1598,7 +1598,7 @@ export const FR: Record<string, string> = {
   "Sort and Remove Duplicate Lines": "Trier et dédoublonner des lignes",
   "Sorting": "Tri",
   "Source": "Source",
-  "Space plays and pauses, the arrow keys move the playhead, Delete removes what is selected, Ctrl+Z undoes.": "Espace lance et met en pause, les flèches déplacent la tête de lecture, Suppr retire l'élément sélectionné, Ctrl+Z annule.",
+  "Drag a clip to put it before or after the others (or Alt+arrows). Space plays and pauses, the arrow keys move the playhead, Delete removes what is selected, Ctrl+Z undoes.": "Faites glisser un clip pour le placer avant ou après les autres (ou Alt+flèches). Espace lance et met en pause, les flèches déplacent la tête de lecture, Suppr retire l'élément sélectionné, Ctrl+Z annule.",
   "Spaces as +": "Espaces en +",
   "Speaking time": "Temps de parole",
   "Speech, podcasts": "Voix, podcasts",

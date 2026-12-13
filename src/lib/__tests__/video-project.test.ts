@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  captionsAt, clampCaptions, clipAt, emptyProject, fadeLevel, fitRect, frameSize, layout, moveClip, musicLevel, splitAt, totalDuration,
+  captionsAt, clampCaptions, clipAt, emptyProject, fadeLevel, fitRect, frameSize, layout, moveClip, musicLevel, reorderClip, splitAt, totalDuration,
   type Clip, type Project,
 } from "../video-project";
 
@@ -36,6 +36,17 @@ describe("video project", () => {
     const p = project(clip("a", 0, 1), clip("b", 0, 2));
     expect(moveClip(p, "b", -1).clips.map((c) => c.id)).toEqual(["b", "a"]);
     expect(moveClip(p, "a", -1)).toBe(p);
+  });
+
+  it("puts a dragged clip at any place in the sequence", () => {
+    const p = project(clip("a", 0, 1), clip("b", 0, 2), clip("c", 0, 3), clip("d", 0, 1));
+    const ids = (q: Project) => q.clips.map((c) => c.id).join("");
+    expect(ids(reorderClip(p, "a", 3))).toBe("bcda");
+    expect(ids(reorderClip(p, "d", 0))).toBe("dabc");
+    expect(ids(reorderClip(p, "b", 2))).toBe("acbd");
+    expect(reorderClip(p, "c", 2)).toBe(p);
+    expect(ids(reorderClip(p, "a", 99))).toBe("bcda");
+    expect(reorderClip(p, "zz", 0)).toBe(p);
   });
 
   it("fades the picture and the music", () => {

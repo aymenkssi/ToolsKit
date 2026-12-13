@@ -17,7 +17,7 @@ import { publishOutput } from "@/lib/outbox";
 import { useT } from "@/lib/i18n/client";
 import { drawFrame, exportProject, thumbnail, type Picture, type Source } from "@/lib/video-render";
 import {
-  IMAGE_SECONDS, MAX_DURATION, MIN_CLIP, captionsAt, clampCaptions, clipAt, clipLength, emptyProject, fadeLevel, frameSize, layout, moveClip,
+  IMAGE_SECONDS, MAX_DURATION, MIN_CLIP, captionsAt, clampCaptions, clipAt, clipLength, emptyProject, fadeLevel, frameSize, layout, moveClip, reorderClip,
   musicLevel, splitAt, totalDuration, type Aspect, type Caption, type Clip, type Project, type TextPlace,
 } from "@/lib/video-project";
 
@@ -70,6 +70,10 @@ export default function VideoEditor() {
   const [zoom, setZoom] = useState(1);
   const [dropOver, setDropOver] = useState(false);
   const scrubbing = useRef(false);
+  // A clip being dragged along the timeline to a new place.
+  const [drag, setDrag] = useState<{ id: string; dx: number; to: number } | null>(null);
+  const press = useRef<{ id: string; x: number; moved: boolean } | null>(null);
+  const justDragged = useRef(false);
   const [quality, setQuality] = useState<720 | 1080>(720);
   const [progress, setProgress] = useState<number | null>(null);
   const [result, setResult] = useState<{ blob: Blob; name: string; key: string } | null>(null);
@@ -397,6 +401,61 @@ export default function VideoEditor() {
     setSelected(null);
   }
 
+  /** Puts a clip at a new place in the sequence and moves the playhead to its start. */
+  function placeClip(id: string, next: Project) {
+    if (next === project) return;
+    set(next);
+    const span = layout(next).find((s) => s.clip.id === id);
+    if (span) seek(span.start + 0.001);
+  }
+  const shiftClip = (id: string, by: -1 | 1) => placeClip(id, moveClip(project, id, by));
+
+  // Dragging a clip: where it lands is decided by its middle against the other clips' middles.
+  function dropIndex(id: string, dx: number) {
+    const spans = layout(project);
+    const me = spans.find((s) => s.clip.id === id);
+    if (!me) return 0;
+    const mid = ((me.start + me.end) / 2) * pps + dx;
+    let to = 0;
+    let t = 0;
+    for (const s of spans) {
+      if (s.clip.id === id) continue;
+      const len = s.end - s.start;
+      if (mid > (t + len / 2) * pps) to++;
+      t += len;
+    }
+    return to;
+  }
+  function onClipDown(e: React.PointerEvent<HTMLButtonElement>, id: string) {
+    if (e.button !== 0 || busy) return;
+    press.current = { id, x: e.clientX, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function onClipMove(e: React.PointerEvent<HTMLButtonElement>) {
+    const pr = press.current;
+    if (!pr) return;
+    const dx = e.clientX - pr.x;
+    if (!pr.moved && Math.abs(dx) < 6) return;
+    pr.moved = true;
+    setDrag({ id: pr.id, dx, to: dropIndex(pr.id, dx) });
+  }
+  function onClipUp() {
+    const pr = press.current;
+    press.current = null;
+    if (!pr?.moved) return;
+    justDragged.current = true;
+    const to = drag?.id === pr.id ? drag.to : null;
+    setDrag(null);
+    if (to !== null) {
+      setSelected({ type: "clip", id: pr.id });
+      placeClip(pr.id, reorderClip(project, pr.id, to));
+    }
+  }
+  function onClipCancel() {
+    press.current = null;
+    setDrag(null);
+  }
+
   function onKey(e: ReactKeyboardEvent) {
     const typing = (e.target as HTMLElement).closest("input, textarea, select");
     if (typing) return;
@@ -405,6 +464,7 @@ export default function VideoEditor() {
     else if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); dispatch({ type: "undo" }); }
     else if (mod && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) { e.preventDefault(); dispatch({ type: "redo" }); }
     else if ((e.key === "Delete" || e.key === "Backspace") && selected) { e.preventDefault(); removeSelected(); }
+    else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && e.altKey && selected?.type === "clip") { e.preventDefault(); shiftClip(selected.id, e.key === "ArrowLeft" ? -1 : 1); }
     else if (e.key === "ArrowLeft" && !mod) { e.preventDefault(); seek(clock.current.t - (e.shiftKey ? 1 : 1 / 10)); }
     else if (e.key === "ArrowRight" && !mod) { e.preventDefault(); seek(clock.current.t + (e.shiftKey ? 1 : 1 / 10)); }
   }
@@ -509,7 +569,7 @@ export default function VideoEditor() {
               count={project.clips.length}
               now={() => clipAt(project, clock.current.t)}
               onChange={(patch, key) => updateClip(selClip.id, patch, key)}
-              onMove={(by) => set(moveClip(project, selClip.id, by))}
+              onMove={(by) => shiftClip(selClip.id, by)}
               onSplit={split}
               onRemove={removeSelected}
             />
@@ -570,6 +630,7 @@ export default function VideoEditor() {
             {spans.map(({ clip, start }, i) => {
               const src = media[clip.source];
               const isSel = selected?.type === "clip" && selected.id === clip.id;
+              const dragging = drag?.id === clip.id;
               return (
                 <button
                   key={clip.id}
@@ -577,16 +638,26 @@ export default function VideoEditor() {
                   data-clip={i + 1}
                   aria-pressed={isSel}
                   aria-label={tr("Clip {n}: {name}, {length}", { n: i + 1, name: src?.file.name ?? "", length: formatTime(clipLength(clip)) })}
-                  onClick={() => { setSelected({ type: "clip", id: clip.id }); seek(start + 0.001); }}
+                  aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+                  onClick={() => {
+                    if (justDragged.current) { justDragged.current = false; return; }
+                    setSelected({ type: "clip", id: clip.id }); seek(start + 0.001);
+                  }}
+                  onPointerDown={(e) => onClipDown(e, clip.id)}
+                  onPointerMove={onClipMove}
+                  onPointerUp={onClipUp}
+                  onPointerCancel={onClipCancel}
+                  onDragStart={(e) => e.preventDefault()}
                   className={clsx(
-                    "absolute inset-y-0 overflow-hidden rounded-md border-2 bg-surface text-left text-xs focus-visible:outline-2 focus-visible:outline-focus",
+                    "absolute inset-y-0 cursor-grab touch-pan-y overflow-hidden rounded-md border-2 bg-surface text-left text-xs focus-visible:outline-2 focus-visible:outline-focus",
                     isSel ? "border-accent" : "border-border-strong",
+                    dragging && "z-10 cursor-grabbing opacity-80 shadow-card",
                   )}
-                  style={{ left: start * pps, width: Math.max(4, clipLength(clip) * pps - 2) }}
+                  style={{ left: start * pps, width: Math.max(4, clipLength(clip) * pps - 2), transform: dragging ? `translateX(${drag.dx}px)` : undefined }}
                 >
                   {src?.thumb && (
                     // eslint-disable-next-line @next/next/no-img-element -- a frame of the user's own clip
-                    <img src={src.thumb} alt="" className="absolute inset-0 size-full object-cover opacity-60" />
+                    <img src={src.thumb} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full object-cover opacity-60" />
                   )}
                   <span className="relative block truncate px-1.5 py-1 font-semibold text-text">
                     {clip.kind === "image" ? <ImagePlus className="mr-1 inline size-3" aria-hidden="true" /> : <Film className="mr-1 inline size-3" aria-hidden="true" />}
@@ -595,6 +666,13 @@ export default function VideoEditor() {
                 </button>
               );
             })}
+            {drag && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-y-1 z-20 w-1 -translate-x-1/2 rounded-full bg-accent"
+                style={{ left: spans.filter((s) => s.clip.id !== drag.id).slice(0, drag.to).reduce((t, s) => t + s.end - s.start, 0) * pps }}
+              />
+            )}
           </Lane>
 
           <Lane label={tr("Text")} short>
@@ -636,7 +714,7 @@ export default function VideoEditor() {
           </div>
         </div>
       </section>
-      <p className="text-xs text-muted">{tr("Space plays and pauses, the arrow keys move the playhead, Delete removes what is selected, Ctrl+Z undoes.")}</p>
+      <p className="text-xs text-muted">{tr("Drag a clip to put it before or after the others (or Alt+arrows). Space plays and pauses, the arrow keys move the playhead, Delete removes what is selected, Ctrl+Z undoes.")}</p>
       {selected && (
         <div><Button size="sm" variant="ghost" onClick={() => setSelected(null)}>{tr("Back to the video settings")}</Button></div>
       )}
