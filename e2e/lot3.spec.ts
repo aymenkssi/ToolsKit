@@ -180,6 +180,58 @@ test.describe("Video editor", () => {
   });
 });
 
+test.describe("Video editor timeline", () => {
+  test("VE-H2 files dropped on the editor join it; the timeline seeks by click, drag and while playing", async ({ page }) => {
+    await page.goto("/tools/video-editor/");
+    await page.getByRole("button", { name: "Try with two sample clips" }).click();
+    await expect(page.getByRole("button", { name: /^Clip 2:/ })).toBeVisible({ timeout: 30_000 });
+
+    // Two photos dropped on the editor become clips 3 and 4.
+    await page.evaluate(async () => {
+      const dt = new DataTransfer();
+      for (const name of ["a.png", "b.png"]) {
+        const c = document.createElement("canvas");
+        c.width = 320; c.height = 180;
+        const g = c.getContext("2d")!;
+        g.fillStyle = name === "a.png" ? "#c33" : "#33c";
+        g.fillRect(0, 0, 320, 180);
+        const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), "image/png"));
+        dt.items.add(new File([blob], name, { type: "image/png" }));
+      }
+      const target = document.querySelector("[aria-label='Timeline']")!;
+      target.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+      target.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    });
+    await expect(page.getByRole("button", { name: /^Clip 4: b\.png/ })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("0:00.0 / 0:13.0")).toBeVisible();
+
+    const timeline = page.getByRole("region", { name: "Timeline" });
+    const ruler = timeline.getByText("0:10", { exact: true });
+    const box = (await ruler.boundingBox())!;
+    await page.mouse.click(box.x + 1, box.y + box.height / 2);
+    await expect(page.getByLabel("Playhead")).toHaveValue(/^(9\.[6-9]|10\.[0-4])/);
+
+    // Drag along the ruler.
+    const start = (await timeline.getByText("0:02", { exact: true }).boundingBox())!;
+    const end = (await timeline.getByText("0:12", { exact: true }).boundingBox())!;
+    await page.mouse.move(start.x + 1, start.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(end.x + 1, end.y + 4, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByLabel("Playhead")).toHaveValue(/^(11\.[6-9]|12\.[0-4])/);
+
+    // Moving the playhead while playing carries on from the new place.
+    await page.getByLabel("Playhead").fill("1");
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await page.waitForTimeout(400);
+    await page.getByLabel("Playhead").fill("8");
+    await page.waitForTimeout(500);
+    const now = Number(await page.getByLabel("Playhead").inputValue());
+    expect(now).toBeGreaterThan(8);
+    expect(now).toBeLessThan(10);
+  });
+});
+
 test.describe("Office files", () => {
   // The preview frame runs no scripts by design; the accessibility checker tries to, and is refused.
   test.beforeEach(({ guard }) => guard.allowConsole(/Blocked script execution in 'about:blank'/));

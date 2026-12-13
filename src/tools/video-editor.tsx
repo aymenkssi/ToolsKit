@@ -68,6 +68,8 @@ export default function VideoEditor() {
   const [loading, setLoading] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [dropOver, setDropOver] = useState(false);
+  const scrubbing = useRef(false);
   const [quality, setQuality] = useState<720 | 1080>(720);
   const [progress, setProgress] = useState<number | null>(null);
   const [result, setResult] = useState<{ blob: Blob; name: string; key: string } | null>(null);
@@ -79,7 +81,8 @@ export default function VideoEditor() {
   const playhead = useRef<HTMLDivElement>(null);
   const timeline = useRef<HTMLElement>(null);
   const [laneWidth, setLaneWidth] = useState(640);
-  const clock = useRef({ t: 0, wall: 0 });
+  // `base` and `wall` anchor playback: the time now is base + seconds since wall.
+  const clock = useRef({ t: 0, base: 0, wall: 0 });
   const live = useRef({ project, media, time });
 
   const total = totalDuration(project);
@@ -271,7 +274,7 @@ export default function VideoEditor() {
   const seek = useCallback((t: number) => {
     const tot = totalDuration(live.current.project);
     const at = Math.max(0, Math.min(tot, t));
-    clock.current = { t: at, wall: performance.now() };
+    clock.current = { t: at, base: at, wall: performance.now() };
     setTime(at);
     placePlayhead(at);
     syncPlayers(at, playing);
@@ -280,13 +283,13 @@ export default function VideoEditor() {
 
   useEffect(() => {
     if (!playing) return;
+    clock.current.base = clock.current.t;
     clock.current.wall = performance.now();
-    const start = clock.current.t;
     let frame = 0;
     let lastUi = 0;
     const tick = (now: number) => {
       const tot = totalDuration(live.current.project);
-      const t = Math.min(tot, start + (now - clock.current.wall) / 1000);
+      const t = Math.min(tot, clock.current.base + (now - clock.current.wall) / 1000);
       clock.current.t = t;
       syncPlayers(t, true);
       draw(t);
@@ -315,6 +318,50 @@ export default function VideoEditor() {
     placePlayhead(t);
     draw(t);
   }, [project, media, playing, total, draw, placePlayhead, syncPlayers]);
+
+  // Click or drag anywhere on the timeline (not on a clip) to move the playhead.
+  function timeFromPointer(e: React.PointerEvent<HTMLElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    return r.width ? ((e.clientX - r.left) / r.width) * totalDuration(live.current.project) : 0;
+  }
+  function onScrubStart(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.button !== 0 || !total || (e.target as HTMLElement).closest("button, input")) return;
+    e.preventDefault();
+    scrubbing.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    seek(timeFromPointer(e));
+  }
+  function onScrubMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (scrubbing.current) seek(timeFromPointer(e));
+  }
+  function onScrubEnd() {
+    scrubbing.current = false;
+  }
+
+  // Files dropped anywhere on the editor join the timeline (sound files become the music).
+  const isMediaFile = (f: File) => /^(video|image|audio)\//.test(f.type) || /\.(mp4|mov|webm|mkv|m4v|jpe?g|png|webp|gif|mp3|wav|m4a|aac|ogg|oga|opus|flac)$/i.test(f.name);
+  const editorDrop = {
+    onDragOver: (e: React.DragEvent) => {
+      if (busy || !e.dataTransfer.types.includes("Files")) return;
+      e.preventDefault();
+      setDropOver(true);
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropOver(false);
+    },
+    onDrop: (e: React.DragEvent) => {
+      if (busy || !e.dataTransfer.types.includes("Files")) return;
+      e.preventDefault();
+      setDropOver(false);
+      const files = Array.from(e.dataTransfer.files);
+      const ok = files.filter(isMediaFile);
+      if (!ok.length) { toast(tr("That file type isn't supported here")); return; }
+      const sounds = ok.filter((f) => f.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac)$/i.test(f.name));
+      const visuals = ok.filter((f) => !sounds.includes(f));
+      if (visuals.length) void addFiles(visuals);
+      if (sounds.length) void addFiles(sounds.slice(0, 1), true);
+    },
+  };
 
   function togglePlay() {
     if (!total) return;
@@ -417,12 +464,17 @@ export default function VideoEditor() {
   const tooLong = total > MAX_DURATION;
   const spans = layout(project);
   const pps = (laneWidth / Math.max(total, 1)) * zoom; // pixels per second on the timeline
-  const trackWidth = Math.max(total * pps, 240);
+  const trackWidth = Math.max(total * pps, 1);
   const musicSrc = project.music ? media[project.music.source] : null;
   const musicLen = project.music && musicSrc ? Math.min(total, Math.max(0, musicSrc.duration - project.music.from)) : 0;
 
   return (
-    <div className="flex flex-col gap-4" onKeyDown={onKey}>
+    <div className={clsx("relative flex flex-col gap-4 rounded-lg", dropOver && "outline-2 outline-offset-4 outline-dashed outline-accent")} onKeyDown={onKey} {...editorDrop}>
+      {dropOver && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-accent-soft/80 text-lg font-semibold text-accent">
+          {tr("Drop to add to the timeline")}
+        </div>
+      )}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* Preview */}
         <div className="flex flex-col gap-2">
@@ -492,7 +544,14 @@ export default function VideoEditor() {
 
       {/* Timeline */}
       <section ref={timeline} aria-label={tr("Timeline")} className="overflow-x-auto rounded-lg border border-border bg-surface-2 p-3">
-        <div className="relative flex flex-col gap-2" style={{ width: trackWidth }}>
+        <div
+          className="relative flex cursor-pointer touch-pan-y flex-col gap-2 select-none"
+          style={{ width: trackWidth }}
+          onPointerDown={onScrubStart}
+          onPointerMove={onScrubMove}
+          onPointerUp={onScrubEnd}
+          onPointerCancel={onScrubEnd}
+        >
           <input
             type="range"
             min={0}
@@ -572,7 +631,9 @@ export default function VideoEditor() {
             )}
           </Lane>
 
-          <div ref={playhead} aria-hidden="true" className="pointer-events-none absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-text" style={{ left: 0 }} />
+          <div ref={playhead} aria-hidden="true" className="pointer-events-none absolute top-6 bottom-0 w-0.5 -translate-x-1/2 bg-text" style={{ left: 0 }}>
+            <span className="absolute -top-1 left-1/2 size-3 -translate-x-1/2 rotate-45 rounded-sm bg-text" />
+          </div>
         </div>
       </section>
       <p className="text-xs text-muted">{tr("Space plays and pauses, the arrow keys move the playhead, Delete removes what is selected, Ctrl+Z undoes.")}</p>

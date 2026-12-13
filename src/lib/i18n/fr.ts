@@ -549,6 +549,7 @@ export const FR: Record<string, string> = {
   "Drop an image to rotate": "Déposez une image à faire pivoter",
   "Drop images to put in a PDF": "Déposez des images à mettre dans un PDF",
   "Drop it on the page or pick it from your device. The page reads it right here.": "Déposez-le sur la page ou choisissez-le sur votre appareil. La page le lit sur place.",
+  "Drop to add to the timeline": "Lâchez pour ajouter à la timeline",
   "Drop to open": "Lâchez pour ouvrir",
   "Drop two or more PDFs to merge": "Déposez deux PDF ou plus à fusionner",
   "Drop videos and photos to start editing": "Déposez des vidéos et des photos pour commencer le montage",
