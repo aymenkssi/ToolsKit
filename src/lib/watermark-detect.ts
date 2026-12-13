@@ -217,13 +217,12 @@ function groupsAt(img: Rgba, th: Float32Array, r: number, light: boolean, t: num
     const isolated = ringDensity < 0.01 ? 1 : clamp01(Math.max(dominance, 1 - ringDensity * 10));
     const tone = light ? 1 : 0.85;
     const score = textLike * uniform * contrast * place * shape * fill * crowd * align * isolated * tone * steady;
-    if (score >= 0.05 || DEBUG.on) found.push({ box, score, polarity: light ? "light" : "dark", terms: { r, letters, textLike, uniform, contrast, place, shape, fill, crowd, align, isolated, tone, steady, colourStd, density, t } });
+    if (score >= 0.05) found.push({ box, score, polarity: light ? "light" : "dark", terms: { r, letters, textLike, uniform, contrast, place, shape, fill, crowd, align, isolated, tone, steady, colourStd, density, t } });
   }
   return found;
 }
 
 const MIN_SCORE = 0.3;
-export const DEBUG = { on: false, all: [] as Found[] };
 const area = (b: Bounds) => (b.x1 - b.x0) * (b.y1 - b.y0);
 const contains = (a: Bounds, b: Bounds, m = 3) => a.x0 - m <= b.x0 && a.y0 - m <= b.y0 && a.x1 + m >= b.x1 && a.y1 + m >= b.y1;
 const overlap = (a: Bounds, b: Bounds) => {
@@ -287,9 +286,12 @@ export function pickMarks(list: Found[], max = 6): Found[] {
   return out;
 }
 
-/** How many letters and digits of a reading are trusted: words read with confidence above 60. */
+/**
+ * How many letters and digits of a reading are trusted: words read with confidence above 50.
+ * (Measured on real photos: 4 such characters separate written marks from detail best.)
+ */
 export function trustedChars(words: { text: string; confidence: number }[]) {
-  return words.filter((w) => w.confidence > 60).reduce((n, w) => n + w.text.replace(/[^\p{L}\p{N}]/gu, "").length, 0);
+  return words.filter((w) => w.confidence > 50).reduce((n, w) => n + w.text.replace(/[^\p{L}\p{N}]/gu, "").length, 0);
 }
 
 /** The picture shrunk by a whole factor, each pixel the average of a k×k square. */
@@ -333,7 +335,6 @@ function searchScales(img: Rgba): Found[] {
 /** Likely marks, best first, in the picture's pixels. Works best on a copy about 1200 pixels wide. */
 export function detectMarks(img: Rgba, max = 5): Found[] {
   const candidates = searchScales(img).sort((a, b) => b.score - a.score);
-  if (DEBUG.on) DEBUG.all = candidates;
   const strong = candidates.filter((c) => c.score >= MIN_SCORE);
   if (!strong.length) return [];
   // The holes inside letters (or between them) look like strokes of the other tone. When a find
@@ -378,7 +379,7 @@ function otsu(values: Float32Array, count: number) {
  * The exact pixels of a mark inside a part of the full-size picture: its strokes, a soft shadow
  * if it has one, and a small margin for the blurred edges. One byte per pixel, 1 where to fill.
  */
-export function strokeMask(img: Rgba, polarity: "light" | "dark", strokeRadius: number, grow = 2): Uint8Array {
+export function strokeMask(img: Rgba, polarity: "light" | "dark", strokeRadius: number, grow = 2, seed?: Bounds): Uint8Array {
   const { width: w, height: h } = img;
   const L = luminance(img);
   const r = Math.max(2, Math.round(strokeRadius));
@@ -386,6 +387,7 @@ export function strokeMask(img: Rgba, polarity: "light" | "dark", strokeRadius: 
   const t = Math.max(12, otsu(main, main.length));
   const mask = new Uint8Array(w * h);
   for (let i = 0; i < mask.length; i++) mask[i] = main[i] > t ? 1 : 0;
+  if (seed) keepLine(mask, w, h, seed);
   // A drop shadow: strokes of the other polarity hugging the mark, and darker (or lighter) than the
   // background, so the background seen through a letter's holes is not taken for a shadow.
   const rest: number[] = [];
@@ -400,6 +402,55 @@ export function strokeMask(img: Rgba, polarity: "light" | "dark", strokeRadius: 
     if (polarity === "light" ? L[i] < bg - 15 : L[i] > bg + 15) mask[i] = 1;
   }
   return dilate(mask, w, h, grow);
+}
+
+/**
+ * Keeps only the shapes of `mask` that make up the mark found in `seed`: those touching it, then,
+ * step by step, those on the same line just beside them (the rest of a name, a logo's symbol).
+ * Photo detail further away or off the line is dropped.
+ */
+function keepLine(mask: Uint8Array, w: number, h: number, seed: Bounds) {
+  const label = new Int32Array(w * h).fill(-1);
+  const boxes: Bounds[] = [];
+  const stack: number[] = [];
+  for (let s = 0; s < mask.length; s++) {
+    if (!mask[s] || label[s] >= 0) continue;
+    const id = boxes.length, b = { x0: w, y0: h, x1: 0, y1: 0 };
+    label[s] = id;
+    stack.push(s);
+    while (stack.length) {
+      const p = stack.pop()!, x = p % w, y = (p - x) / w;
+      if (x < b.x0) b.x0 = x;
+      if (x + 1 > b.x1) b.x1 = x + 1;
+      if (y < b.y0) b.y0 = y;
+      if (y + 1 > b.y1) b.y1 = y + 1;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const q = yy * w + xx;
+        if (mask[q] && label[q] < 0) { label[q] = id; stack.push(q); }
+      }
+    }
+    boxes.push(b);
+  }
+  const keep = boxes.map((b) => b.x1 > seed.x0 && b.x0 < seed.x1 && b.y1 > seed.y0 && b.y0 < seed.y1);
+  const line = { ...seed };
+  for (let changed = true; changed; ) {
+    changed = false;
+    const lh = line.y1 - line.y0;
+    boxes.forEach((b, i) => {
+      if (keep[i]) return;
+      const bh = b.y1 - b.y0;
+      const over = Math.min(b.y1, line.y1) - Math.max(b.y0, line.y0);
+      const gap = Math.max(line.x0 - b.x1, b.x0 - line.x1, 0);
+      if (bh <= lh * 3 && over >= Math.min(bh, lh) * 0.4 && gap <= lh * 1.2) {
+        keep[i] = true;
+        changed = true;
+        line.x0 = Math.min(line.x0, b.x0); line.x1 = Math.max(line.x1, b.x1);
+      }
+    });
+  }
+  for (let i = 0; i < mask.length; i++) if (mask[i] && !keep[label[i]]) mask[i] = 0;
 }
 
 /** Pixels of about the same colour as the one clicked, connected to it (a "magic wand"). */

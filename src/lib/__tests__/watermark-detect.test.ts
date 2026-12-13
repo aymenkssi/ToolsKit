@@ -108,7 +108,7 @@ describe("watermark detection", () => {
   });
 
   it("trusts only confident letters and keeps the best-read polarity of a place", () => {
-    expect(trustedChars([{ text: "©Marie", confidence: 91 }, { text: "x;", confidence: 95 }, { text: "Laurent", confidence: 40 }])).toBe(6);
+    expect(trustedChars([{ text: "©Marie", confidence: 91 }, { text: "x;", confidence: 95 }, { text: "Laurent", confidence: 45 }, { text: "fr", confidence: 55 }])).toBe(8);
     const box = { x0: 10, y0: 10, x1: 110, y1: 30 };
     const light: Found = { box, score: 0.4, polarity: "light", read: 9 };
     const dark: Found = { box: { ...box, x1: 105 }, score: 0.6, polarity: "dark", read: 1 };

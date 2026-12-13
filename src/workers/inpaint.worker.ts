@@ -7,7 +7,7 @@ import { detectCandidates, detectMarks, similarRegion, strokeMask, textViews } f
 
 type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 type FillIn = Pixels & { mask: Uint8Array; method?: "patch" | "smooth" };
-type RefineIn = Pixels & { polarity: "light" | "dark"; radius: number; grow: number };
+type RefineIn = Pixels & { polarity: "light" | "dark"; radius: number; grow: number; seed?: { x0: number; y0: number; x1: number; y1: number } };
 type WandIn = Pixels & { x: number; y: number; tolerance: number; grow: number };
 
 const post = (m: unknown, transfer: Transferable[] = []) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m, transfer);
@@ -30,7 +30,7 @@ self.onmessage = (e: MessageEvent<{ id: number; type: string; payload: unknown }
       post({ id, result: { found, views } }, views.flatMap((v) => v.map((x) => x.data.buffer)));
     } else if (type === "refine") {
       const p = payload as RefineIn;
-      const mask = strokeMask(p, p.polarity, p.radius, p.grow);
+      const mask = strokeMask(p, p.polarity, p.radius, p.grow, p.seed);
       post({ id, result: mask }, [mask.buffer]);
     } else if (type === "wand") {
       const p = payload as WandIn;

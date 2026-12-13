@@ -27,7 +27,10 @@ const MASK_SIDE = 4096; // the marks layer is full size up to this many pixels w
 const GROW = 2; // marks are grown by this many pixels, to catch the soft edges of a logo
 const DETECT_SIDE = 1200; // marks are looked for on a copy this wide or tall
 const JPEG_QUALITY = 0.98;
-const MIN_CHARS = 3; // letters or digits read with confidence before a place counts as a mark
+// A place counts as a mark when this many letters or digits are read with confidence in one of its
+// two pictures, or SURE_BOTH in each. Measured on real photos: detail rarely reads like this.
+const SURE_ONE = 5;
+const SURE_BOTH = 3;
 
 type Tool = "brush" | "eraser" | "wand" | "box";
 type Patch = { area: Bounds; before: ImageData; after: ImageData };
@@ -222,7 +225,7 @@ export default function RemoveWatermark() {
         cv.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(v.data), v.width, v.height), 0, 0);
         return trustedChars(await reader.read(cv));
       }));
-      if (Math.max(strokes, greys) >= MIN_CHARS) kept.push({ ...found[i], read: strokes });
+      if (Math.max(strokes, greys) >= SURE_ONE || Math.min(strokes, greys) >= SURE_BOTH) kept.push({ ...found[i], read: strokes });
     }
     return pickMarks(kept);
   }
@@ -250,10 +253,13 @@ export default function RemoveWatermark() {
         // Big marks were found on a shrunk copy, with a wider pen.
         const radius = (f.terms?.r ?? base) / s;
         const bh = (f.box.y1 - f.box.y0) / s;
-        const pad = Math.max(8, Math.round(bh * 0.5));
-        const at = { x0: Math.max(0, Math.floor(f.box.x0 / s) - pad), y0: Math.max(0, Math.floor(f.box.y0 / s) - pad), x1: Math.min(W, Math.ceil(f.box.x1 / s) + pad), y1: Math.min(H, Math.ceil(f.box.y1 / s) + pad) };
+        // Wider along the line: the rest of a name or the symbol of a logo often sits just beside what was read.
+        const padX = Math.max(12, Math.round(bh * 3)), padY = Math.max(8, Math.round(bh * 1.1));
+        const at = { x0: Math.max(0, Math.floor(f.box.x0 / s) - padX), y0: Math.max(0, Math.floor(f.box.y0 / s) - padY), x1: Math.min(W, Math.ceil(f.box.x1 / s) + padX), y1: Math.min(H, Math.ceil(f.box.y1 / s) + padY) };
         const part = g.getImageData(at.x0, at.y0, at.x1 - at.x0, at.y1 - at.y0);
-        const mask = await client.call<Uint8Array>("refine", { data: part.data, width: part.width, height: part.height, polarity: f.polarity, radius, grow: GROW }, { transfer: [part.data.buffer] });
+        // Where the mark was read, in the part's pixels: the line grows from there.
+        const seed = { x0: Math.floor(f.box.x0 / s) - at.x0, y0: Math.floor(f.box.y0 / s) - at.y0, x1: Math.ceil(f.box.x1 / s) - at.x0, y1: Math.ceil(f.box.y1 / s) - at.y0 };
+        const mask = await client.call<Uint8Array>("refine", { data: part.data, width: part.width, height: part.height, polarity: f.polarity, radius, grow: GROW, seed }, { transfer: [part.data.buffer] });
         if (paintMask(mask, at)) n++;
       }
       setFound(n);
