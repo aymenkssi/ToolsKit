@@ -260,6 +260,33 @@ test.describe("Video editor order", () => {
   });
 });
 
+test.describe("Video editor speed", () => {
+  test("VE-H4 a clip played at 2× is half as long on the timeline and in the exported file", async ({ page }) => {
+    await page.goto("/tools/video-editor/");
+    await page.getByRole("button", { name: "Try with two sample clips" }).click();
+    await expect(page.getByRole("button", { name: /^Clip 2:/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("0:00.0 / 0:07.0")).toBeVisible();
+
+    await page.getByRole("button", { name: /^Clip 1:/ }).click();
+    await page.getByRole("group", { name: "Quick speeds" }).getByRole("button", { name: "2×" }).click();
+    await expect(page.getByRole("button", { name: /^Clip 1: 2× sample-1\.mp4, 0:02\.0/ })).toBeVisible();
+    await expect(page.getByText(/0:05\.0$/).first()).toBeVisible();
+    await page.getByLabel("Speed", { exact: true }).fill("0.5");
+    await expect(page.getByRole("button", { name: /^Clip 1: 0\.5× sample-1\.mp4, 0:08\.0/ })).toBeVisible();
+    await page.getByRole("toolbar").getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("button", { name: /^Clip 1: 2× sample-1\.mp4, 0:02\.0/ })).toBeVisible();
+    await expectAccessible(page);
+
+    await page.getByRole("button", { name: "Back to the video settings" }).click();
+    const dl = page.waitForEvent("download", { timeout: 90_000 });
+    await page.getByRole("button", { name: "Export as MP4" }).click();
+    const file = (await (await dl).path())!;
+    const seconds = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString());
+    expect(seconds).toBeGreaterThan(4.8);
+    expect(seconds).toBeLessThan(5.3);
+  });
+});
+
 test.describe("Office files", () => {
   // The preview frame runs no scripts by design; the accessibility checker tries to, and is refused.
   test.beforeEach(({ guard }) => guard.allowConsole(/Blocked script execution in 'about:blank'/));

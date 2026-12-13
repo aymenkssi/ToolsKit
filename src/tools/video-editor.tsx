@@ -17,7 +17,7 @@ import { publishOutput } from "@/lib/outbox";
 import { useT } from "@/lib/i18n/client";
 import { drawFrame, exportProject, thumbnail, type Picture, type Source } from "@/lib/video-render";
 import {
-  IMAGE_SECONDS, MAX_DURATION, MIN_CLIP, captionsAt, clampCaptions, clipAt, clipLength, emptyProject, fadeLevel, frameSize, layout, moveClip, reorderClip,
+  IMAGE_SECONDS, MAX_DURATION, MIN_CLIP, captionsAt, clampCaptions, clipAt, clipLength, clipSpeed, emptyProject, MAX_SPEED, MIN_SPEED, SPEEDS, fadeLevel, frameSize, layout, moveClip, reorderClip,
   musicLevel, splitAt, totalDuration, type Aspect, type Caption, type Clip, type Project, type TextPlace,
 } from "@/lib/video-project";
 
@@ -248,6 +248,8 @@ export default function VideoEditor() {
       if (v) {
         const level = fadeLevel(hit.clip, hit.local);
         v.muted = hit.clip.volume <= 0;
+        const speed = clipSpeed(hit.clip);
+        if (v.playbackRate !== speed) v.playbackRate = speed; // the browser keeps voices at their pitch
         v.volume = Math.max(0, Math.min(1, hit.clip.volume * level));
         if (play) {
           if (v.paused) { v.currentTime = hit.sourceTime; void v.play().catch(() => {}); }
@@ -637,7 +639,7 @@ export default function VideoEditor() {
                   type="button"
                   data-clip={i + 1}
                   aria-pressed={isSel}
-                  aria-label={tr("Clip {n}: {name}, {length}", { n: i + 1, name: src?.file.name ?? "", length: formatTime(clipLength(clip)) })}
+                  aria-label={tr("Clip {n}: {name}, {length}", { n: i + 1, name: (clipSpeed(clip) !== 1 ? formatSpeed(clipSpeed(clip), tr.locale) + " " : "") + (src?.file.name ?? ""), length: formatTime(clipLength(clip)) })}
                   aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
                   onClick={() => {
                     if (justDragged.current) { justDragged.current = false; return; }
@@ -661,6 +663,9 @@ export default function VideoEditor() {
                   )}
                   <span className="relative block truncate px-1.5 py-1 font-semibold text-text">
                     {clip.kind === "image" ? <ImagePlus className="mr-1 inline size-3" aria-hidden="true" /> : <Film className="mr-1 inline size-3" aria-hidden="true" />}
+                    {clipSpeed(clip) !== 1 && (
+                      <span className="mr-1 rounded bg-accent px-1 font-mono text-[10px] text-on-accent tabular-nums">{formatSpeed(clipSpeed(clip), tr.locale)}</span>
+                    )}
                     {src?.file.name}
                   </span>
                 </button>
@@ -810,6 +815,12 @@ function ProjectPanel({ project, onChange, quality, onQuality }: { project: Proj
   );
 }
 
+/** 2 → "2×", 1.5 → "1.5×" (or "1,5×" in French). */
+function formatSpeed(v: number, locale: string) {
+  const n = String(Math.round(v * 100) / 100);
+  return (locale === "fr" ? n.replace(".", ",") : n) + "×";
+}
+
 function ClipPanel({ clip, source, index, count, now, onChange, onMove, onSplit, onRemove }: {
   clip: Clip; source: Loaded | undefined; index: number; count: number; now: () => ReturnType<typeof clipAt>;
   onChange: (patch: Partial<Clip>, key?: string) => void; onMove: (by: -1 | 1) => void; onSplit: () => void; onRemove: () => void;
@@ -834,6 +845,28 @@ function ClipPanel({ clip, source, index, count, now, onChange, onMove, onSplit,
             <Button size="sm" variant="secondary" onClick={() => { const s = here(); if (s !== null && s - clip.from >= MIN_CLIP) onChange({ to: s }); }}>{tr("End here")}</Button>
           </div>
           <p className="text-xs text-muted">{tr("Times in the original file, which lasts {length}.", { length: formatTime(max) })}</p>
+        </div>
+      )}
+      {clip.kind === "video" && (
+        <div className="flex flex-col gap-2">
+          <Slider
+            label={tr("Speed")}
+            min={MIN_SPEED}
+            max={MAX_SPEED}
+            step={0.25}
+            value={clipSpeed(clip)}
+            format={(v) => formatSpeed(v, tr.locale)}
+            aria-valuetext={formatSpeed(clipSpeed(clip), tr.locale)}
+            onChange={(e) => onChange({ speed: Number(e.target.value) }, "speed")}
+          />
+          <div role="group" aria-label={tr("Quick speeds")} className="flex flex-wrap gap-1">
+            {SPEEDS.map((v) => (
+              <Button key={v} size="sm" variant={clipSpeed(clip) === v ? "primary" : "secondary"} aria-pressed={clipSpeed(clip) === v} onClick={() => onChange({ speed: v })}>
+                {formatSpeed(v, tr.locale)}
+              </Button>
+            ))}
+          </div>
+          <p className="text-xs text-muted">{tr("Above 1× the clip plays faster and gets shorter; below, it plays in slow motion. Voices keep their pitch.")}</p>
         </div>
       )}
       {clip.kind === "video" && (

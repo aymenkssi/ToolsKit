@@ -8,8 +8,9 @@ import {
 } from "mediabunny";
 import { msg } from "@/lib/i18n";
 import { mp4Codecs, type MediaError } from "@/lib/media";
+import { stretch } from "@/lib/time-stretch";
 import {
-  captionsAt, clipAt, clipLength, fadeLevel, fitRect, frameSize, layout, musicLevel, totalDuration,
+  captionsAt, clipAt, clipLength, clipSpeed, fadeLevel, fitRect, frameSize, layout, musicLevel, totalDuration,
   type Caption, type Project,
 } from "@/lib/video-project";
 
@@ -117,6 +118,16 @@ async function readAudio(track: InputAudioTrack, from: number, to: number) {
   return out;
 }
 
+/** The same sound played `speed` times as fast, at its own pitch. */
+function withSpeed(buffer: AudioBuffer, speed: number) {
+  if (speed === 1) return buffer;
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, ch) => buffer.getChannelData(ch));
+  const out = stretch(channels, speed, buffer.sampleRate);
+  const result = new AudioBuffer({ numberOfChannels: out.length, length: out[0].length, sampleRate: buffer.sampleRate });
+  out.forEach((data, ch) => result.copyToChannel(data, ch));
+  return result;
+}
+
 /** Mixes the clips' own sound and the music into one track as long as the video. */
 async function mixAudio(project: Project, sources: Record<string, Source>, open: (key: string) => Input, isStopped: () => boolean) {
   const total = totalDuration(project);
@@ -129,7 +140,7 @@ async function mixAudio(project: Project, sources: Record<string, Source>, open:
     const track = await open(clip.source).getPrimaryAudioTrack();
     if (!track) continue;
     const node = ctx.createBufferSource();
-    node.buffer = await readAudio(track, clip.from, clip.to);
+    node.buffer = withSpeed(await readAudio(track, clip.from, clip.to), clipSpeed(clip));
     const gain = ctx.createGain();
     const f = Math.min(0.5, clipLength(clip) / 2);
     gain.gain.setValueAtTime(clip.fadeIn ? 0 : clip.volume, start);
@@ -228,7 +239,8 @@ export async function exportProject(project: Project, sources: Record<string, So
       const scale = Math.min(1, Math.max(width / track.displayWidth, height / track.displayHeight) * 1.0001);
       const sink = new CanvasSink(track, { width: Math.max(2, Math.round(track.displayWidth * scale)), height: Math.max(2, Math.round(track.displayHeight * scale)), fit: "fill", poolSize: 2 });
       const firstTs = await track.getFirstTimestamp();
-      const sourceTimes = times.map((t) => Math.max(firstTs, clip.from + (t - start)));
+      const speed = clipSpeed(clip);
+      const sourceTimes = times.map((t) => Math.max(firstTs, Math.min(clip.to, clip.from + (t - start) * speed)));
       let i = 0;
       let lastPicture: Picture = null;
       for await (const wrapped of sink.canvasesAtTimestamps(sourceTimes)) {

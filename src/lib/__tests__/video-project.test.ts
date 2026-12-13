@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  captionsAt, clampCaptions, clipAt, emptyProject, fadeLevel, fitRect, frameSize, layout, moveClip, musicLevel, reorderClip, splitAt, totalDuration,
+  captionsAt, clampCaptions, clipAt, clipLength, emptyProject, fadeLevel, fitRect, frameSize, layout, moveClip, musicLevel, reorderClip, splitAt, totalDuration,
   type Clip, type Project,
 } from "../video-project";
 
@@ -36,6 +36,21 @@ describe("video project", () => {
     const p = project(clip("a", 0, 1), clip("b", 0, 2));
     expect(moveClip(p, "b", -1).clips.map((c) => c.id)).toEqual(["b", "a"]);
     expect(moveClip(p, "a", -1)).toBe(p);
+  });
+
+  it("speeds clips up and slows them down", () => {
+    const p = project(clip("a", 2, 6, { speed: 2 }), clip("b", 0, 3, { speed: 0.5 }));
+    expect(layout(p).map((s) => [s.start, s.end])).toEqual([[0, 2], [2, 8]]);
+    expect(totalDuration(p)).toBe(8);
+    expect(clipAt(p, 1)).toMatchObject({ index: 0, sourceTime: 4 });
+    expect(clipAt(p, 4)).toMatchObject({ index: 1, sourceTime: 1 });
+    // A cut keeps the speed on both parts and lands on the same picture.
+    const q = splitAt(p, 1, "c");
+    expect(q.clips.slice(0, 2).map((c) => [c.from, c.to, c.speed])).toEqual([[2, 4, 2], [4, 6, 2]]);
+    expect(totalDuration(q)).toBe(8);
+    // Photos ignore speed; out-of-range speeds are held to 0.25–4.
+    expect(clipLength({ ...clip("i", 0, 3), kind: "image", speed: 3 })).toBe(3);
+    expect(clipLength(clip("x", 0, 8, { speed: 100 }))).toBe(2);
   });
 
   it("puts a dragged clip at any place in the sequence", () => {

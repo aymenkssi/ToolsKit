@@ -16,6 +16,8 @@ export type Clip = {
   fit: Fit;
   fadeIn: boolean;
   fadeOut: boolean;
+  /** How fast the clip plays: 2 is twice as fast (half as long), 0.5 is slow motion. Missing means 1. */
+  speed?: number;
 };
 
 /** Words over the picture between two moments of the finished video. */
@@ -50,7 +52,15 @@ export const IMAGE_SECONDS = 3;
 
 export const emptyProject = (): Project => ({ aspect: "16:9", background: "#000000", clips: [], captions: [], music: null });
 
-export const clipLength = (c: Clip) => Math.max(0, c.to - c.from);
+export const MIN_SPEED = 0.25;
+export const MAX_SPEED = 4;
+export const SPEEDS = [0.5, 1, 1.5, 2, 3, 4];
+
+/** A clip's speed, kept in range; photos always show at their set length. */
+export const clipSpeed = (c: Clip) => (c.kind === "image" ? 1 : Math.max(MIN_SPEED, Math.min(MAX_SPEED, c.speed ?? 1)));
+
+/** How long the clip lasts in the finished video, after its speed. */
+export const clipLength = (c: Clip) => Math.max(0, c.to - c.from) / clipSpeed(c);
 
 export function totalDuration(p: Pick<Project, "clips">) {
   return p.clips.reduce((sum, c) => sum + clipLength(c), 0);
@@ -73,7 +83,7 @@ export function clipAt(p: Pick<Project, "clips">, t: number) {
     const s = spans[i];
     // The last clip owns its final instant too, so the end of the video still shows a picture.
     if (t >= s.start && (t < s.end || (i === spans.length - 1 && t <= s.end))) {
-      return { ...s, index: i, local: t - s.start, sourceTime: s.clip.from + (t - s.start) };
+      return { ...s, index: i, local: t - s.start, sourceTime: Math.min(s.clip.to, s.clip.from + (t - s.start) * clipSpeed(s.clip)) };
     }
   }
   return null;
@@ -83,7 +93,7 @@ export function clipAt(p: Pick<Project, "clips">, t: number) {
 export function splitAt(p: Project, t: number, newId: string): Project {
   const hit = clipAt(p, t);
   if (!hit || hit.local < MIN_CLIP || clipLength(hit.clip) - hit.local < MIN_CLIP) return p;
-  const cut = hit.clip.from + hit.local;
+  const cut = hit.sourceTime;
   const left: Clip = { ...hit.clip, to: cut, fadeOut: false };
   const right: Clip = { ...hit.clip, id: newId, from: cut, fadeIn: false };
   const clips = [...p.clips];
