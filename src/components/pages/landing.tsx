@@ -17,11 +17,11 @@ const STEPS = [
 const DIFFERENT = [
   {
     title: msg("Free means free"),
-    body: msg("No account, no trial that turns into a bill, no cap on files or downloads, and no ads. There is nothing to cancel because there is nothing to sign up for."),
+    body: msg("No account, no trial that turns into a bill, no cap on files or downloads. There is nothing to cancel because there is nothing to sign up for."),
   },
   {
     title: msg("Your files never leave"),
-    body: msg("Every tool runs inside your browser. The page is locked so it can't contact any other website, and no tool has a way to send a file to ours."),
+    body: msg("Every tool runs inside your browser, and no tool has a way to send a file to our server or to anyone else's."),
   },
   {
     title: msg("Works with the Wi-Fi off"),
@@ -111,7 +111,7 @@ export async function Landing() {
           <ul className="grid gap-1 text-sm text-secondary">
             <li>{tr("No trial, so nothing renews")}</li>
             <li>{tr("No cap on files or downloads")}</li>
-            <li>{tr("No ads and no tracking")}</li>
+            <li>{tr("No upload: files stay on your device")}</li>
           </ul>
         </Card>
       </section>

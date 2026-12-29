@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const tr = await getT();
   return pageMeta({
     title: tr("Support Atelino"),
-    description: tr("Atelino is free, with no ads and no account. If its tools save you time, you can help keep it running with a donation of any amount through PayPal."),
+    description: tr("Atelino is free, with no account. If its tools save you time, you can help keep it running with a donation of any amount through PayPal."),
     path: "/support/",
   });
 }
@@ -23,7 +23,7 @@ export default async function SupportPage() {
         <HeartHandshake className="size-7 text-accent" aria-hidden="true" />
         {tr("Support Atelino with a donation")}
       </h1>
-      <p>{tr("Every tool on Atelino is free, with no ads, no account and no limit, and it stays that way. The site is built and run by one independent developer.")}</p>
+      <p>{tr("Every tool on Atelino is free, with no account and no limit, and it stays that way. The site is built and run by one independent developer, and paid for by ads and donations.")}</p>
       <p>{tr("If a tool saved you time or a subscription, you can help pay for the server and for new tools with a donation, of any amount you like.")}</p>
       <div className="my-2 flex flex-col items-start gap-2">
         <a href={DONATION_URL} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "lg")}>

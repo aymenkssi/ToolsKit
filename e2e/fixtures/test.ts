@@ -1,7 +1,10 @@
 // Shared fixture: every test fails on a console error, a 5xx response, or any
-// request to another host (the zero-upload promise), unless it opts out.
+// request to another host (the zero-upload promise), unless it opts out. The ad
+// script is answered here with an empty script, so no ad loads during tests.
 import { test as base, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+
+const AD_SCRIPT = /^https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/;
 
 type Guard = { allowConsole: (re: RegExp) => void; allowServerError: (re: RegExp) => void; external: string[] };
 
@@ -20,8 +23,10 @@ export const test = base.extend<{ guard: Guard }>({
       page.on("response", (r) => {
         if (r.status() >= 500 && !allowedServer.some((re) => re.test(r.url()))) serverErrors.push(`${r.status()} ${r.url()}`);
       });
+      await page.route(AD_SCRIPT, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
       page.on("request", (r) => {
         const u = r.url();
+        if (AD_SCRIPT.test(u)) return;
         if (!u.startsWith(baseURL!) && !u.startsWith("blob:") && !u.startsWith("data:")) external.push(u);
       });
       // Wait for React to take over after every full page load, so keys and
