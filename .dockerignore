@@ -13,3 +13,4 @@ public/vendor
 replica/*
 !replica/design
 backups
+jobs

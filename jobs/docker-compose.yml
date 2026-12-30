@@ -1,0 +1,78 @@
+# Same layout as Atelino: MongoDB on a private network, the site behind the Traefik
+# already running on the server (network "web", resolver "letsencrypt").
+#
+#   cp .env.example .env      # then fill it in
+#   docker compose up -d --build
+name: offres
+
+x-app: &app
+  image: offres-app
+  build: .
+  restart: always
+  env_file: .env
+  environment:
+    MONGODB_URI: mongodb://${MONGO_ROOT_USER:?set MONGO_ROOT_USER in .env}:${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}@mongodb:27017/?authSource=admin
+  depends_on:
+    mongodb:
+      condition: service_healthy
+  logging: &logs
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  mongodb:
+    image: mongo:7
+    restart: always
+    logging: *logs
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - offres_mongo:/data/db
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  app:
+    <<: *app
+    networks:
+      - internal
+      - web
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/sante"]
+      interval: 30s
+      timeout: 6s
+      start_period: 20s
+      retries: 3
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.offres.rule=Host(`${SITE_HOST:?set SITE_HOST in .env}`)
+      - traefik.http.routers.offres.entrypoints=websecure
+      - traefik.http.routers.offres.tls.certresolver=letsencrypt
+      - traefik.http.services.offres.loadbalancer.server.port=3000
+
+  # Reads the sources, waits, and starts again. A failed run does not stop the next one.
+  collector:
+    <<: *app
+    # "internal" has no route out; "outside" is how it reaches the careers sites.
+    networks:
+      - internal
+      - outside
+    command: ["sh", "-c", "while true; do node collector/run.ts; sleep \"$${COLLECT_EVERY_HOURS:-6}h\"; done"]
+
+volumes:
+  offres_mongo:
+
+networks:
+  web:
+    external: true
+  internal:
+    internal: true
+  outside:
