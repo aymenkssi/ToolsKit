@@ -12,8 +12,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // A separate application, with its own settings.
-    "jobs/**",
   ]),
 ]);
 
